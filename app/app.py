@@ -59,7 +59,7 @@ st.set_page_config(
     page_title="Brain MRI-Based Cognitive Decline Prediction System",
     page_icon="🧠",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 PALETTE = {
@@ -132,36 +132,62 @@ html { scroll-behavior: smooth; }
 }
 [data-testid="stVerticalBlock"] { gap: 0.75rem; }
 
-/* heading bar */
+/* heading bar: only as tall and wide as its text needs */
 .hero-band {
     margin: 0 calc(-1 * var(--pad));
-    padding: clamp(2.6rem, 5vw, 3.8rem) 1.5rem clamp(2.2rem, 4vw, 3.2rem);
+    padding: .95rem 4.5rem 1.05rem;
     background: var(--band);
     border-bottom: 1px solid var(--line);
     text-align: center !important;
 }
-.hero-band * { text-align: center; }
-.hero-title {
-    margin: 0 auto;
-    max-width: 62rem;
+.hero-band * { text-align: center !important; }
+.hero-band .hero-title {
+    margin: 0 auto !important;
+    padding: 0 !important;
     font-family: var(--name-font) !important;
-    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
-    font-weight: 400;
-    font-style: normal;
-    line-height: 1.15;
-    letter-spacing: -.015em;
-    color: var(--ink);
-    text-align: center !important;
+    font-size: clamp(1.2rem, 2.3vw, 2.2rem) !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.01em !important;
+    color: var(--ink) !important;
+    white-space: nowrap;
+}
+.hero-band .hero-sub {
+    margin: .3rem auto 0 !important;
+    padding: 0 !important;
+    max-width: 60rem;
+    font-size: clamp(.95rem, 1.25vw, 1.12rem) !important;
+    line-height: 1.5 !important;
+    color: var(--accent) !important;
     text-wrap: balance;
 }
-.hero-sub {
-    margin: 1rem auto 0;
-    max-width: 46rem;
-    font-size: 1.15rem;
-    line-height: 1.6;
-    color: var(--accent);
-    text-align: center !important;
+@media (max-width: 720px) {
+    .hero-band { padding-left: 3.6rem; padding-right: 1rem; }
+    .hero-band .hero-title { white-space: normal; font-size: 1.3rem !important; }
 }
+
+/* logo button that opens the left panel (replaces Streamlit's small arrow) */
+[data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {
+    position: fixed !important;
+    top: .9rem;
+    left: 1.1rem;
+    z-index: 1000000;
+    pointer-events: auto;
+}
+[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] button {
+    width: 2.6rem; height: 2.6rem;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232d4b85' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5C9.5 3.5 6 4.5 5.5 7.5C3.5 8 3 11 4.5 12.5C3.5 14.5 5 17 7 17C7.5 19 10.5 19.5 12 18Z'/><path d='M12 5C14.5 3.5 18 4.5 18.5 7.5C20.5 8 21 11 19.5 12.5C20.5 14.5 19 17 17 17C16.5 19 13.5 19.5 12 18Z'/><path d='M12 5V18'/></svg>") center / 1.55rem no-repeat !important;
+    box-shadow: 0 1px 4px rgba(70, 58, 34, .18);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+[data-testid="stExpandSidebarButton"]:hover, [data-testid="collapsedControl"] button:hover {
+    transform: scale(1.06);
+    box-shadow: 0 2px 8px rgba(70, 58, 34, .28);
+}
+[data-testid="stExpandSidebarButton"] > *, [data-testid="collapsedControl"] button > * { display: none !important; }
 
 /* side panel */
 [data-testid="stSidebar"] {
@@ -208,16 +234,17 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 /* headings: one consistent scale */
 .section-head { margin: 0 0 1.25rem; }
 .section-head h2 {
-    margin: 0;
+    margin: 0 !important;
+    padding: 0 !important;
     font-family: var(--name-font) !important;
-    font-size: clamp(1.8rem, 3vw, 2.3rem);
-    font-weight: 400;
-    line-height: 1.1;
+    font-size: clamp(1.8rem, 3vw, 2.3rem) !important;
+    font-weight: 400 !important;
+    line-height: 1.1 !important;
     letter-spacing: -.015em;
     color: var(--ink);
 }
 .section-head::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: .9rem; background: var(--accent); }
-.group-title { margin: 2rem 0 .9rem; font-size: 1.4rem; font-weight: 400; line-height: 1.2; letter-spacing: -.005em; color: var(--ink); }
+.group-title { margin: 2rem 0 .9rem; padding: 0 !important; font-size: 1.4rem !important; font-weight: 400 !important; line-height: 1.2 !important; letter-spacing: -.005em; color: var(--ink); }
 .sub-title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
 .col-head { min-height: 3.1rem; font-size: 1rem; line-height: 1.3; }
 .row-label { margin: 1.25rem 0 .6rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
@@ -255,7 +282,7 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 .entry-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; }
 .entry-label { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .entry-date { font-size: .95rem; letter-spacing: .03em; color: var(--muted); white-space: nowrap; }
-.entry-title { margin: .4rem 0 .55rem; font-size: 1.3rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
+.entry-title { margin: .4rem 0 .55rem; padding: 0 !important; font-size: 1.3rem !important; font-weight: 400 !important; line-height: 1.35 !important; color: var(--ink); }
 .entry-text { margin: 0; max-width: 52rem; font-size: 1.05rem; line-height: 1.8; letter-spacing: .015em; text-align: justify; hyphens: auto; color: var(--text); }
 
 /* prediction output */
@@ -330,9 +357,10 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 .data-table tbody tr:hover td { background: var(--hover); }
 
 /* footer */
-.site-footer { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center; }
-.disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: var(--muted); }
-.copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--accent); }
+.site-footer { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center !important; }
+.site-footer p { text-align: center !important; }
+.site-footer .disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: var(--muted); }
+.site-footer .copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--accent) !important; }
 
 @media (max-width: 900px) {
     .stats { grid-template-columns: 1fr; }
