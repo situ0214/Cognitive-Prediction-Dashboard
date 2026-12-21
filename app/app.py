@@ -290,6 +290,12 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
     letter-spacing: -.015em;
     color: var(--ink);
 }
+.section-head.compact h2 {
+    font-family: "EB Garamond", "Footlight MT", Georgia, serif !important;
+    font-size: 1.5rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+}
 .section-head::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: .9rem; background: var(--accent); }
 .group-title { margin: 1.4rem 0 .8rem; padding: 0 !important; font-size: 1.4rem !important; font-weight: 400 !important; line-height: 1.2 !important; letter-spacing: -.005em; color: var(--ink); }
 .sub-title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
@@ -317,20 +323,20 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
     padding: 1.4rem 1.6rem 1.5rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-top: 4px solid var(--accent);
+    border-bottom: 4px solid var(--accent);
     border-radius: 10px;
     box-shadow: 0 8px 28px rgba(40, 52, 90, .10);
 }
 .st-key-predict_box [data-testid="stFileUploaderDropzone"] { background: var(--paper); }
 
 /* plain-language prediction result */
-.verdict { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 8px; background: var(--paper); }
+.verdict { display: flex; align-items: center; gap: .75rem; max-width: 25rem; padding: .65rem .9rem; border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 8px; background: var(--paper); }
 .verdict.positive { border-left-color: var(--warn); }
-.verdict-icon { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--good); color: #fff; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+.verdict-icon { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--good); color: #fff; font-size: 1.15rem; font-weight: 700; line-height: 1; }
 .verdict.positive .verdict-icon { background: var(--warn); }
-.verdict-title { font-family: var(--name-font) !important; font-size: 1.65rem; line-height: 1.15; color: var(--ink); }
-.verdict-sub { margin-top: .15rem; font-size: .98rem; line-height: 1.45; color: var(--muted); }
-.conf { margin-top: 1.1rem; }
+.verdict-title { font-family: var(--name-font) !important; font-size: 1.3rem; line-height: 1.15; color: var(--ink); }
+.verdict-sub { margin-top: .1rem; font-size: .88rem; line-height: 1.4; color: var(--muted); }
+.conf { max-width: 25rem; margin-top: .9rem; }
 .conf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1rem; color: var(--text); }
 .conf-head b { font-weight: 600; color: var(--ink); }
 .probbar { display: flex; height: .75rem; margin-top: .45rem; overflow: hidden; border-radius: 999px; background: var(--line); }
@@ -1066,7 +1072,7 @@ html(
     </div>
     """
 )
-st.markdown('<div style="height:.4rem"></div>', unsafe_allow_html=True)
+st.markdown('<div style="height:1.1rem"></div>', unsafe_allow_html=True)
 
 
 # ============================================================
@@ -1079,7 +1085,7 @@ with aside_col:
     html(
         """
         <div class="aside">
-            <h3 class="group-title" style="margin-top:0">Understanding cognitive decline</h3>
+            <div class="section-head compact"><h2>Understanding cognitive decline</h2></div>
             <p>Cognitive decline refers to a reduction in abilities such as memory, thinking, reasoning and everyday
             cognitive functioning. In this project, cognitive status is represented using the Clinical Dementia Rating
             (CDR): <b>CDR = 0</b> is treated as the cognitively normal category, while <b>CDR ≥ 0.5</b> is treated as
