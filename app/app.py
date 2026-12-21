@@ -312,26 +312,57 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 .aside p { margin: 0 0 1rem; font-size: 1rem; line-height: 1.75; letter-spacing: .01em; text-align: justify; hyphens: auto; }
 .aside b { font-weight: 600; color: var(--ink); }
 
-/* entries (ruled list, as on the portfolio) */
-.entry { padding: 1.25rem 0 1.4rem; border-top: 1px solid var(--line); transition: background .35s ease; }
-.entry:last-child { border-bottom: 1px solid var(--line); }
-.entry:hover { background: linear-gradient(90deg, var(--hover), transparent 85%); }
-.entry-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; }
-.entry-label { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.entry-date { font-size: .95rem; letter-spacing: .03em; color: var(--muted); white-space: nowrap; }
-.entry-title { margin: .4rem 0 .55rem; padding: 0 !important; font-size: 1.3rem !important; font-weight: 400 !important; line-height: 1.35 !important; color: var(--ink); }
-.entry-text { margin: 0; max-width: 52rem; font-size: 1.05rem; line-height: 1.8; letter-spacing: .015em; text-align: justify; hyphens: auto; color: var(--text); }
+/* prediction box: the main element of the dashboard */
+.st-key-predict_box {
+    padding: 1.4rem 1.6rem 1.5rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(40, 52, 90, .10);
+}
+.st-key-predict_box [data-testid="stFileUploaderDropzone"] { background: var(--paper); }
 
-/* prediction output */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.stat { padding: 1rem 1rem 1rem 0; }
-.stat + .stat { padding-left: 1.25rem; border-left: 1px solid var(--line); }
-.stat-label { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.stat-value { margin-top: .2rem; font-family: var(--name-font) !important; font-size: 2rem; line-height: 1.15; color: var(--ink); }
-.result { margin-top: 1.1rem; padding: .95rem 1.1rem; border: 1px solid var(--line); border-left-width: 3px; border-radius: 4px; background: var(--panel); }
-.result.normal { border-left-color: var(--good); }
-.result.positive { border-left-color: var(--warn); }
-.result b { font-weight: 600; color: var(--ink); }
+/* plain-language prediction result */
+.verdict { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 8px; background: var(--paper); }
+.verdict.positive { border-left-color: var(--warn); }
+.verdict-icon { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--good); color: #fff; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+.verdict.positive .verdict-icon { background: var(--warn); }
+.verdict-title { font-family: var(--name-font) !important; font-size: 1.65rem; line-height: 1.15; color: var(--ink); }
+.verdict-sub { margin-top: .15rem; font-size: .98rem; line-height: 1.45; color: var(--muted); }
+.conf { margin-top: 1.1rem; }
+.conf-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1rem; color: var(--text); }
+.conf-head b { font-weight: 600; color: var(--ink); }
+.probbar { display: flex; height: .75rem; margin-top: .45rem; overflow: hidden; border-radius: 999px; background: var(--line); }
+.pb-n { background: var(--good); }
+.pb-i { background: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin-top: .5rem; font-size: .92rem; color: var(--text); }
+.dot { display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; }
+.dot.n { background: var(--good); }
+.dot.i { background: var(--warn); }
+
+/* about the experiment: compact cards */
+.exp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.exp-card { padding: .75rem 1rem .85rem; border-left: 2px solid var(--accent); background: linear-gradient(90deg, var(--hover), transparent 90%); }
+.exp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem 1rem; }
+.entry-label { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.entry-date { font-size: 1.02rem; color: var(--ink); }
+.exp-card p { margin: .3rem 0 0; font-size: .98rem; line-height: 1.6; color: var(--text); }
+.exp-note { margin: .8rem 0 0; font-size: .93rem; line-height: 1.6; color: var(--muted); }
+@media (max-width: 700px) { .exp-grid { grid-template-columns: 1fr; } }
+
+/* phones: keep two plots per row (training: 2 x 1, validation: 2 x 2) */
+@media (max-width: 640px) {
+    .st-key-training_row [data-testid="stHorizontalBlock"],
+    .st-key-validation_row [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: .5rem !important; }
+    .st-key-training_row [data-testid="stColumn"], .st-key-training_row [data-testid="column"],
+    .st-key-validation_row [data-testid="stColumn"], .st-key-validation_row [data-testid="column"] {
+        flex: 0 0 calc(50% - .25rem) !important;
+        width: calc(50% - .25rem) !important;
+        min-width: calc(50% - .25rem) !important;
+    }
+    .st-key-predict_box { padding: 1rem 1rem 1.1rem; }
+}
 
 /* inputs */
 [data-baseweb="tab-list"] { gap: 1.5rem; background: transparent; }
@@ -406,8 +437,6 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 .site-footer .copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--accent) !important; }
 
 @media (max-width: 900px) {
-    .stats { grid-template-columns: 1fr; }
-    .stat + .stat { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
     .aside { padding-left: 0; border-left: 0; }
 }
 """
@@ -545,6 +574,14 @@ def hero_image_html():
     except Exception:
         return ""
     return f'<img class="hero-img" alt="Brain MRI" src="data:image/png;base64,{encoded}">'
+
+
+def keyed_container(key, border_fallback=False):
+    """A container with a CSS hook (st-key-<key>); falls back gracefully on older Streamlit."""
+    try:
+        return st.container(key=key)
+    except TypeError:
+        return st.container(border=border_fallback)
 
 
 def section_head(title):
@@ -951,7 +988,7 @@ def plot_validation_results(df, title):
             if y_true.nunique() == 2:
                 fpr, tpr, _ = roc_curve(y_true, y_score)
                 auc_value = roc_auc_score(y_true, y_score)
-                fig, ax = plt.subplots(figsize=(3.6, 3.4))
+                fig, ax = plt.subplots(figsize=(3.0, 3.0))
                 ax.plot(fpr, tpr, linewidth=2, label=f"ROC-AUC = {auc_value:.3f}")
                 ax.plot([0, 1], [0, 1], linestyle="--", linewidth=1, color=PALETTE["grid"])
                 ax.set_title("ROC curve")
@@ -974,7 +1011,7 @@ def plot_validation_results(df, title):
             temp[value_col] = pd.to_numeric(temp[value_col], errors="coerce")
             temp = temp.dropna()
             if 0 < len(temp) <= 30:
-                fig, ax = plt.subplots(figsize=(3.6, 3.4))
+                fig, ax = plt.subplots(figsize=(3.0, 3.0))
                 ax.bar(temp[category_col].astype(str), temp[value_col])
                 ax.set_title(title)
                 ax.set_ylabel(str(value_col), fontsize=8)
@@ -987,22 +1024,6 @@ def plot_validation_results(df, title):
 
     if not drawn:
         st.info(f"{title}: no ROC curve or summary plot could be drawn from this file.")
-
-
-def plot_probabilities(probability_df):
-    fig, ax = plt.subplots(figsize=(6.4, 2.3))
-    labels = probability_df["CDR category"].tolist()
-    values = probability_df["Mean predicted probability"].tolist()
-    bars = ax.barh(labels, values, color=[PALETTE["series"][0], PALETTE["series"][1]], height=0.5)
-    ax.invert_yaxis()
-    ax.set_xlim(0, 1)
-    ax.set_xlabel("Mean predicted probability")
-    ax.grid(axis="x", alpha=0.4)
-    ax.set_axisbelow(True)
-    for bar, value in zip(bars, values):
-        ax.text(min(value + 0.02, 0.9), bar.get_y() + bar.get_height() / 2, f"{value:.3f}", va="center", fontsize=8)
-    fig.tight_layout()
-    show_fig(fig)
 
 
 # ============================================================
@@ -1074,7 +1095,7 @@ uploaded_image = None
 uploaded_pt = None
 prediction = None
 
-with main_col:
+with main_col, keyed_container("predict_box", border_fallback=True):
     section_head("MRI input and prediction")
     html(
         """
@@ -1140,39 +1161,47 @@ with main_col:
     if prediction is not None:
         predicted_class, confidence, probabilities, n_slices = prediction
 
-        html('<h3 class="group-title">Prediction details</h3>')
+        normal_pct = float(probabilities[0]) * 100
+        impaired_pct = float(probabilities[1]) * 100
+        confidence_pct = confidence * 100
+        level = "High" if confidence_pct >= 80 else "Moderate" if confidence_pct >= 65 else "Low"
 
-        predicted_label = (
-            "CDR = 0 · Cognitively normal category"
-            if predicted_class == 0
-            else "CDR ≥ 0.5 · CDR-positive impairment category"
-        )
-        predicted_short = "CDR = 0" if predicted_class == 0 else "CDR ≥ 0.5"
-        result_class = "normal" if predicted_class == 0 else "positive"
+        if predicted_class == 0:
+            verdict_class, icon = "normal", "✓"
+            title = "Cognitively normal"
+            sub = "The model places this scan in the CDR = 0 category."
+        else:
+            verdict_class, icon = "positive", "!"
+            title = "Cognitive impairment likely"
+            sub = "The model places this scan in the CDR ≥ 0.5 category."
 
+        if n_slices == 1:
+            basis = "Based on 1 MRI slice. A single slice is less reliable than the full set of 10."
+        else:
+            basis = f"Based on {n_slices} MRI slices; the model averages its estimate across all of them."
+
+        html('<h3 class="group-title">Prediction result</h3>')
         html(
             f"""
-            <div class="stats">
-                <div class="stat"><div class="stat-label">Predicted category</div><div class="stat-value">{predicted_short}</div></div>
-                <div class="stat"><div class="stat-label">Prediction confidence</div><div class="stat-value">{confidence * 100:.2f}%</div></div>
-                <div class="stat"><div class="stat-label">Slices analysed</div><div class="stat-value">{n_slices}</div></div>
+            <div class="verdict {verdict_class}">
+                <div class="verdict-icon">{icon}</div>
+                <div>
+                    <div class="verdict-title">{title}</div>
+                    <div class="verdict-sub">{sub}</div>
+                </div>
             </div>
-            <div class="result {result_class}"><b>Model output:</b> {predicted_label}</div>
-            """
-        )
-
-        probability_df = pd.DataFrame(
-            {
-                "CDR category": ["CDR = 0", "CDR ≥ 0.5"],
-                "Mean predicted probability": probabilities,
-            }
-        )
-        html('<p class="sub-title" style="margin-top:1.25rem">Mean class probabilities</p>')
-        plot_probabilities(probability_df)
-        html(
-            """
-            <p class="caption">Probabilities are averaged across the uploaded slices (ten for a tensor, one for a single
-            image). The displayed confidence is the probability assigned to the predicted category.</p>
+            <div class="conf">
+                <div class="conf-head"><span>Model confidence</span><b>{confidence_pct:.1f}% · {level}</b></div>
+                <div class="probbar">
+                    <span class="pb-n" style="width:{normal_pct:.2f}%"></span>
+                    <span class="pb-i" style="width:{impaired_pct:.2f}%"></span>
+                </div>
+                <div class="legend">
+                    <span><i class="dot n"></i>Normal (CDR = 0) · {normal_pct:.1f}%</span>
+                    <span><i class="dot i"></i>Impairment (CDR ≥ 0.5) · {impaired_pct:.1f}%</span>
+                </div>
+            </div>
+            <p class="caption">{basis}</p>
             """
         )
 
@@ -1202,23 +1231,24 @@ cross2 = load_csv(CSV_FILES["Cross-dataset validation – Experiment 2"])
 
 # --- Training and validation curves: Experiment 1 and Experiment 2 in one row ---
 html('<h3 class="group-title" style="margin-top:0">Training and validation curves</h3>')
-col_e1, col_e2 = st.columns(2, gap="large")
-with col_e1:
-    html('<p class="sub-title">Experiment 1 · OASIS-1 training</p>')
-    if history1 is not None:
-        plot_training_history(history1, "Experiment 1 — OASIS-1 training")
-    else:
-        st.warning(f"Missing file: {CSV_FILES['Training history – Experiment 1'].name}")
-with col_e2:
-    html('<p class="sub-title">Experiment 2 · OASIS-2 training</p>')
-    if history2 is not None:
-        plot_training_history(history2, "Experiment 2 — OASIS-2 training")
-    else:
-        st.warning(f"Missing file: {CSV_FILES['Training history – Experiment 2'].name}")
+with keyed_container("training_row"):
+    col_e1, col_e2 = st.columns(2, gap="large")
+    with col_e1:
+        html('<p class="sub-title">Experiment 1 · OASIS-1 training</p>')
+        if history1 is not None:
+            plot_training_history(history1, "Experiment 1 — OASIS-1 training")
+        else:
+            st.warning(f"Missing file: {CSV_FILES['Training history – Experiment 1'].name}")
+    with col_e2:
+        html('<p class="sub-title">Experiment 2 · OASIS-2 training</p>')
+        if history2 is not None:
+            plot_training_history(history2, "Experiment 2 — OASIS-2 training")
+        else:
+            st.warning(f"Missing file: {CSV_FILES['Training history – Experiment 2'].name}")
 
 html('<hr class="divider-line" style="margin:1.75rem 0">')
 
-# --- Internal and cross-dataset validation: all four plots in one row ---
+# --- Internal and cross-dataset validation: all four plots in one row (2 x 2 on phones) ---
 html('<h3 class="group-title" style="margin-top:0">Internal and cross-dataset validation results</h3>')
 
 validation_panels = [
@@ -1227,13 +1257,14 @@ validation_panels = [
     ("Experiment 2", "Internal validation", internal2, "Experiment 2 internal validation"),
     ("Experiment 2", "Cross-dataset validation · OASIS-2 → OASIS-1", cross2, "OASIS-2 to OASIS-1"),
 ]
-for column, (experiment, heading, frame, plot_title) in zip(st.columns(4, gap="medium"), validation_panels):
-    with column:
-        html(
-            f'<p class="row-label" style="margin:0 0 .25rem">{experiment}</p>'
-            f'<p class="sub-title col-head">{heading}</p>'
-        )
-        plot_validation_results(frame, plot_title)
+with keyed_container("validation_row"):
+    for column, (experiment, heading, frame, plot_title) in zip(st.columns(4, gap="medium"), validation_panels):
+        with column:
+            html(
+                f'<p class="row-label" style="margin:0 0 .25rem">{experiment}</p>'
+                f'<p class="sub-title col-head">{heading}</p>'
+            )
+            plot_validation_results(frame, plot_title)
 
 html('<hr class="divider-line">')
 
@@ -1246,25 +1277,23 @@ section_head("About the experiment")
 
 html(
     """
-    <p class="section-intro">Two reciprocal experiments were conducted to examine whether a CNN trained on one OASIS
-    dataset could generalise to the other.</p>
-    <div class="entry-list">
-        <div class="entry">
-            <div class="entry-meta"><span class="entry-label">Experiment 1</span><span class="entry-date">OASIS-1 → OASIS-2</span></div>
-            <h4 class="entry-title">Experiment 1: OASIS-1 → OASIS-2</h4>
-            <p class="entry-text">The CNN was trained on OASIS-1 participants. Its performance was first assessed through
-            participant-level internal validation and then evaluated on OASIS-2, which was not used during model training.</p>
+    <p class="section-intro" style="margin-bottom:.9rem">Two reciprocal experiments tested whether a CNN trained on one
+    OASIS dataset can generalise to the other.</p>
+    <div class="exp-grid">
+        <div class="exp-card">
+            <div class="exp-top"><span class="entry-label">Experiment 1</span><span class="entry-date">OASIS-1 → OASIS-2</span></div>
+            <p>The CNN was trained on OASIS-1 participants and assessed through participant-level internal validation. It was
+            then evaluated on OASIS-2, which was not used during training.</p>
         </div>
-        <div class="entry">
-            <div class="entry-meta"><span class="entry-label">Experiment 2</span><span class="entry-date">OASIS-2 → OASIS-1</span></div>
-            <h4 class="entry-title">Experiment 2: OASIS-2 → OASIS-1</h4>
-            <p class="entry-text">A separately trained CNN was developed on OASIS-2 and evaluated on OASIS-1. This reverse
-            direction offers a second view of cross-dataset generalization.</p>
+        <div class="exp-card">
+            <div class="exp-top"><span class="entry-label">Experiment 2</span><span class="entry-date">OASIS-2 → OASIS-1</span></div>
+            <p>A separately trained CNN was developed on OASIS-2 and evaluated on OASIS-1. This reverse direction offers a
+            second view of cross-dataset generalization.</p>
         </div>
     </div>
-    <p class="section-intro" style="margin-top:1.5rem">For participant-level inference, the model processes 10 selected MRI
-    slices and averages their predicted class probabilities to obtain a single participant-level prediction. The experiments
-    compare accuracy, precision, recall, F1-score and ROC-AUC, where these metrics are available in the supplied result files.</p>
+    <p class="exp-note">For participant-level inference, the model averages the predicted class probabilities of 10 selected MRI
+    slices into a single prediction. The experiments compare accuracy, precision, recall, F1-score and ROC-AUC, where these
+    metrics are available in the supplied result files.</p>
     """
 )
 
