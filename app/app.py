@@ -39,8 +39,7 @@ CSV_FILES = {
     "Metrics – Experiment 2": APP_DIR / "metrics_e02.csv",
 }
 
-# Replace this with the URL of your actual GitHub repository.
-GITHUB_URL = "https://github.com/YOUR_USERNAME/YOUR_REPOSITORY"
+GITHUB_URL = "https://github.com/situ0214/Deep-Learning-Based-Cognitive-Impairment-Classification-A-Comparative-Study-of-OASIS-1-and-OASIS-2"
 
 OASIS1_URL = "https://sites.wustl.edu/oasisbrains/home/oasis-1/"
 OASIS2_URL = "https://sites.wustl.edu/oasisbrains/home/oasis-2/"
@@ -60,7 +59,7 @@ st.set_page_config(
     page_title="Brain MRI-Based Cognitive Decline Prediction System",
     page_icon="🧠",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 PALETTE = {
@@ -139,31 +138,34 @@ html { scroll-behavior: smooth; }
     padding: clamp(2.6rem, 5vw, 3.8rem) 1.5rem clamp(2.2rem, 4vw, 3.2rem);
     background: var(--band);
     border-bottom: 1px solid var(--line);
-    text-align: center;
+    text-align: center !important;
 }
+.hero-band * { text-align: center; }
 .hero-title {
     margin: 0 auto;
     max-width: 62rem;
     font-family: var(--name-font) !important;
-    font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
     font-weight: 400;
-    line-height: 1.12;
+    font-style: normal;
+    line-height: 1.15;
     letter-spacing: -.015em;
     color: var(--ink);
+    text-align: center !important;
+    text-wrap: balance;
 }
-.hero-title em { font-style: italic; color: var(--accent); }
 .hero-sub {
     margin: 1rem auto 0;
     max-width: 46rem;
     font-size: 1.15rem;
     line-height: 1.6;
-    color: var(--text);
-    opacity: .82;
+    color: var(--accent);
+    text-align: center !important;
 }
 
 /* side panel */
 [data-testid="stSidebar"] {
-    background: var(--paper-alt);
+    background: var(--band);
     border-right: 1px solid var(--line);
 }
 [data-testid="stSidebar"] > div:first-child { padding-top: 1.2rem; }
@@ -183,6 +185,9 @@ html { scroll-behavior: smooth; }
     text-transform: uppercase;
     color: var(--muted);
 }
+.side-list { margin: 0 0 1.1rem; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.side-list li { padding: .65rem 0; border-top: 1px solid var(--line); font-size: 1.05rem; line-height: 1.4; }
+.side-list a, [data-testid="stSidebar"] a { color: var(--accent) !important; }
 .side-text { margin: 0 0 .8rem; font-size: .92rem; line-height: 1.6; color: var(--muted); text-align: justify; hyphens: auto; }
 
 /* links */
@@ -214,6 +219,7 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 .section-head::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: .9rem; background: var(--accent); }
 .group-title { margin: 2rem 0 .9rem; font-size: 1.4rem; font-weight: 400; line-height: 1.2; letter-spacing: -.005em; color: var(--ink); }
 .sub-title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
+.col-head { min-height: 3.1rem; font-size: 1rem; line-height: 1.3; }
 .row-label { margin: 1.25rem 0 .6rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 
 /* body text */
@@ -326,7 +332,7 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 /* footer */
 .site-footer { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center; }
 .disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: var(--muted); }
-.copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--ink); }
+.copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--accent); }
 
 @media (max-width: 900px) {
     .stats { grid-template-columns: 1fr; }
@@ -811,12 +817,12 @@ def plot_metric_comparison(df1, df2):
 
 
 def plot_validation_results(df, title):
+    """Draw one validation plot: a ROC curve when labels and probabilities exist, otherwise a score bar chart."""
     if df is None or df.empty:
         st.info(f"{title}: CSV file not found or empty.")
         return
 
-    # Prefer a compact table when the CSV already contains participant-level rows.
-    render_table(df)
+    drawn = False
 
     # If participant-level true labels and predicted probabilities are present,
     # generate a genuine ROC curve from the supplied CSV data.
@@ -833,41 +839,42 @@ def plot_validation_results(df, title):
             if y_true.nunique() == 2:
                 fpr, tpr, _ = roc_curve(y_true, y_score)
                 auc_value = roc_auc_score(y_true, y_score)
-                fig, ax = plt.subplots(figsize=(5.4, 3.5))
+                fig, ax = plt.subplots(figsize=(3.6, 3.4))
                 ax.plot(fpr, tpr, linewidth=2, label=f"ROC-AUC = {auc_value:.3f}")
                 ax.plot([0, 1], [0, 1], linestyle="--", linewidth=1, color=PALETTE["grid"])
-                ax.set_title(f"{title} — ROC curve")
-                ax.set_xlabel("False positive rate")
-                ax.set_ylabel("True positive rate")
-                ax.legend(loc="lower right")
+                ax.set_title("ROC curve")
+                ax.set_xlabel("False positive rate", fontsize=8)
+                ax.set_ylabel("True positive rate", fontsize=8)
+                ax.legend(loc="lower right", fontsize=7.5)
                 ax.grid(alpha=0.4)
                 fig.tight_layout()
                 show_fig(fig)
+                drawn = True
         except Exception as exc:
             st.caption(f"ROC curve was not generated: {exc}")
 
-    num_cols = numeric_columns(df)
-    if not num_cols:
-        st.caption("No numeric columns were available for a statistical plot.")
-        return
+    # Otherwise, plot a score column against a category column when the file has them.
+    if not drawn:
+        value_col = find_column(df, ["value", "score", "accuracy", "precision", "recall", "f1", "auc"])
+        category_col = find_column(df, ["metric", "dataset", "split", "experiment", "class", "label"])
+        if value_col and category_col and value_col != category_col:
+            temp = df[[category_col, value_col]].copy()
+            temp[value_col] = pd.to_numeric(temp[value_col], errors="coerce")
+            temp = temp.dropna()
+            if 0 < len(temp) <= 30:
+                fig, ax = plt.subplots(figsize=(3.6, 3.4))
+                ax.bar(temp[category_col].astype(str), temp[value_col])
+                ax.set_title(title)
+                ax.set_ylabel(str(value_col), fontsize=8)
+                ax.tick_params(axis="x", rotation=30)
+                ax.grid(axis="y", alpha=0.4)
+                ax.set_axisbelow(True)
+                fig.tight_layout()
+                show_fig(fig)
+                drawn = True
 
-    # If a metric/score/value column exists, plot it against a category column.
-    value_col = find_column(df, ["value", "score", "accuracy", "precision", "recall", "f1", "auc"])
-    category_col = find_column(df, ["metric", "dataset", "split", "experiment", "class", "label"])
-    if value_col and category_col and value_col != category_col:
-        temp = df[[category_col, value_col]].copy()
-        temp[value_col] = pd.to_numeric(temp[value_col], errors="coerce")
-        temp = temp.dropna()
-        if 0 < len(temp) <= 30:
-            fig, ax = plt.subplots(figsize=(5.4, 3.3))
-            ax.bar(temp[category_col].astype(str), temp[value_col])
-            ax.set_title(title)
-            ax.set_ylabel(str(value_col))
-            ax.tick_params(axis="x", rotation=25)
-            ax.grid(axis="y", alpha=0.4)
-            ax.set_axisbelow(True)
-            fig.tight_layout()
-            show_fig(fig)
+    if not drawn:
+        st.info(f"{title}: no ROC curve or summary plot could be drawn from this file.")
 
 
 def plot_probabilities(probability_df):
@@ -894,14 +901,19 @@ with st.sidebar:
     html('<p class="side-brand">Project Panel</p>')
     st.markdown("---")
 
-    html('<p class="side-h">Project repository</p>')
-    st.markdown(f"[Open GitHub project ↗]({GITHUB_URL})")
-    if "YOUR_USERNAME" in GITHUB_URL or "YOUR_REPOSITORY" in GITHUB_URL:
-        st.caption("Edit GITHUB_URL in app.py and add your actual repository address.")
-
-    html('<p class="side-h" style="margin-top:1rem">Datasets</p>')
-    st.markdown(f"[OASIS-1 dataset website ↗]({OASIS1_URL})")
-    st.markdown(f"[OASIS-2 dataset website ↗]({OASIS2_URL})")
+    html(
+        f"""
+        <p class="side-h">Project repository</p>
+        <ul class="side-list">
+            <li><a href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></li>
+        </ul>
+        <p class="side-h">Datasets</p>
+        <ul class="side-list">
+            <li><a href="{OASIS1_URL}" target="_blank" rel="noopener noreferrer">OASIS-1 ↗</a></li>
+            <li><a href="{OASIS2_URL}" target="_blank" rel="noopener noreferrer">OASIS-2 ↗</a></li>
+        </ul>
+        """
+    )
 
     st.markdown("---")
     html('<p class="side-h">Overall performance metric comparison</p>')
@@ -923,7 +935,7 @@ with st.sidebar:
 html(
     """
     <div class="hero-band">
-        <h1 class="hero-title">Brain MRI-Based Cognitive Decline <em>Prediction System</em></h1>
+        <h1 class="hero-title">Brain MRI-Based Cognitive Decline Prediction System</h1>
         <p class="hero-sub">A CNN-based academic project exploring cognitive impairment classification and cross-dataset generalization.</p>
     </div>
     """
@@ -1103,26 +1115,22 @@ with col_e2:
 
 html('<hr class="divider-line" style="margin:1.75rem 0">')
 
-# --- Internal and cross-dataset validation: both in one row, per experiment ---
+# --- Internal and cross-dataset validation: all four plots in one row ---
 html('<h3 class="group-title" style="margin-top:0">Internal and cross-dataset validation results</h3>')
 
-html('<p class="row-label" style="margin-top:.5rem">Experiment 1</p>')
-col_int1, col_ext1 = st.columns(2, gap="large")
-with col_int1:
-    html('<p class="sub-title">Internal validation</p>')
-    plot_validation_results(internal1, "Experiment 1 internal validation")
-with col_ext1:
-    html('<p class="sub-title">Cross-dataset validation · OASIS-1 → OASIS-2</p>')
-    plot_validation_results(cross1, "OASIS-1 to OASIS-2")
-
-html('<p class="row-label">Experiment 2</p>')
-col_int2, col_ext2 = st.columns(2, gap="large")
-with col_int2:
-    html('<p class="sub-title">Internal validation</p>')
-    plot_validation_results(internal2, "Experiment 2 internal validation")
-with col_ext2:
-    html('<p class="sub-title">Cross-dataset validation · OASIS-2 → OASIS-1</p>')
-    plot_validation_results(cross2, "OASIS-2 to OASIS-1")
+validation_panels = [
+    ("Experiment 1", "Internal validation", internal1, "Experiment 1 internal validation"),
+    ("Experiment 1", "Cross-dataset validation · OASIS-1 → OASIS-2", cross1, "OASIS-1 to OASIS-2"),
+    ("Experiment 2", "Internal validation", internal2, "Experiment 2 internal validation"),
+    ("Experiment 2", "Cross-dataset validation · OASIS-2 → OASIS-1", cross2, "OASIS-2 to OASIS-1"),
+]
+for column, (experiment, heading, frame, plot_title) in zip(st.columns(4, gap="medium"), validation_panels):
+    with column:
+        html(
+            f'<p class="row-label" style="margin:0 0 .25rem">{experiment}</p>'
+            f'<p class="sub-title col-head">{heading}</p>'
+        )
+        plot_validation_results(frame, plot_title)
 
 html('<hr class="divider-line">')
 
