@@ -1,6 +1,5 @@
 import base64
 import io
-from html import escape as html_escape
 from datetime import datetime
 from pathlib import Path
 import logging
@@ -52,11 +51,6 @@ OWNER_NAME = "Situ Kumar"
 # Brain MRI picture shown at the left of the heading. Keep this file in the same folder as app.py.
 HERO_IMAGE_NAME = "Screenshot 2026-12-13 164732.png"
 
-# Decorative code-editor background (set SHOW_CODE_BACKGROUND = False to switch it off).
-SHOW_CODE_BACKGROUND = True
-CODE_BG_OPACITY = 0.32          # 0 = invisible, 1 = full strength
-CODE_BG_SCROLL_SECONDS = 180    # time for the code to drift up by one screenful; 0 = static
-
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
@@ -97,195 +91,6 @@ PALETTE = {
     "grid": "#d9d3c5",
     "series": ["#2d4b85", "#b8863b", "#5f8a6b", "#a2483b", "#7a6aa6", "#4b8c9c"],
 }
-
-# ---- Code-editor background -------------------------------------------------
-# Real snippets from this project, syntax-highlighted with the VS Code "Light+"
-# colours and drawn as an SVG tile that repeats behind the page.
-
-CODE_COLUMN_LEFT = """import torch
-import torch.nn as nn
-import torch.nn.functional as F
-
-
-class CNNModel(nn.Module):
-    \"\"\"Convolutional network for MRI slices.\"\"\"
-
-    def __init__(self):
-        super().__init__()
-        self.conv1 = nn.Conv2d(1, 16, kernel_size=3, padding=1)
-        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, padding=1)
-        self.conv3 = nn.Conv2d(32, 64, kernel_size=3, padding=1)
-        self.pool = nn.MaxPool2d(2, 2)
-        self.adaptive_pool = nn.AdaptiveAvgPool2d((7, 7))
-        self.fc1 = nn.Linear(64 * 7 * 7, 128)
-        self.dropout = nn.Dropout(0.4)
-        self.fc2 = nn.Linear(128, 2)
-
-    def forward(self, x):
-        x = self.pool(F.relu(self.conv1(x)))
-        x = self.pool(F.relu(self.conv2(x)))
-        x = self.pool(F.relu(self.conv3(x)))
-        x = self.adaptive_pool(x)
-        x = torch.flatten(x, start_dim=1)
-        x = F.relu(self.fc1(x))
-        x = self.dropout(x)
-        return self.fc2(x)
-
-
-def image_to_tensor(image):
-    # single-channel 224 x 224 MRI slice
-    image = image.convert("L")
-    image = image.resize((224, 224))
-    array = np.asarray(image, dtype=np.float32) / 255.0
-    return torch.from_numpy(array).unsqueeze(0)
-"""
-
-CODE_COLUMN_RIGHT = """def predict_participant(model, slices):
-    with torch.no_grad():
-        logits = model(slices.to(DEVICE))
-        probs = torch.softmax(logits, dim=1)
-        mean_probs = probs.mean(dim=0)
-    label = int(torch.argmax(mean_probs))
-    confidence = float(mean_probs[label])
-    return label, confidence, mean_probs
-
-
-# CDR = 0 -> normal,  CDR >= 0.5 -> impairment
-CLASSES = {0: "Cognitively normal", 1: "Impairment"}
-EPOCHS = 25
-
-
-for epoch in range(1, EPOCHS + 1):
-    model.train()
-    for images, labels in train_loader:
-        optimizer.zero_grad()
-        loss = criterion(model(images), labels)
-        loss.backward()
-        optimizer.step()
-    val_acc = evaluate(model, val_loader)
-    history.append({"epoch": epoch, "val_acc": val_acc})
-
-
-fpr, tpr, _ = roc_curve(y_true, y_score)
-auc_value = roc_auc_score(y_true, y_score)
-print(f"ROC-AUC = {auc_value:.3f}")
-
-torch.save(model.state_dict(), "best_cnn.pth")
-
-acc = (preds == labels).float().mean().item()
-precision = tp / (tp + fp)
-print(f"Accuracy: {acc:.3f}")
-"""
-
-_CODE_COLORS = {
-    "storage": "#0000FF", "control": "#AF00DB", "function": "#795E26", "type": "#267F99",
-    "variable": "#001080", "string": "#A31515", "number": "#098658", "comment": "#008000",
-    "plain": "#333333", "gutter": "#237893",
-}
-_CODE_STORAGE = {"def", "class", "import", "from", "as", "lambda", "self", "None", "True", "False"}
-_CODE_CONTROL = {"return", "if", "else", "elif", "for", "in", "with", "try", "except", "raise",
-                 "while", "pass", "not", "and", "or", "yield"}
-_CODE_BUILTINS = {"print", "len", "range", "int", "float", "super", "isinstance", "str", "dict"}
-_CODE_TOKEN = re.compile(
-    r"(?P<comment>\#.*$)"
-    r"|(?P<string>[rbfRBF]{0,2}(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'))"
-    r"|(?P<number>\b\d+(?:\.\d+)?\b)"
-    r"|(?P<word>[A-Za-z_]\w*)"
-    r"|(?P<space>\s+)"
-    r"|(?P<other>.)"
-)
-
-
-def _highlight_line(line):
-    """Split one line of Python into (text, colour, is_comment) pieces."""
-    pieces, previous = [], ""
-    for match in _CODE_TOKEN.finditer(line):
-        kind, text = match.lastgroup, match.group()
-        if kind == "space":
-            pieces.append((text, None, False))
-            continue
-        if kind == "word":
-            following = line[match.end():].lstrip()[:1]
-            if text in _CODE_STORAGE:
-                colour = _CODE_COLORS["storage"]
-            elif text in _CODE_CONTROL:
-                colour = _CODE_COLORS["control"]
-            elif previous == "def":
-                colour = _CODE_COLORS["function"]
-            elif previous == "class":
-                colour = _CODE_COLORS["type"]
-            elif text in _CODE_BUILTINS or following == "(":
-                colour = _CODE_COLORS["function"]
-            elif text[0].isupper():
-                colour = _CODE_COLORS["type"]
-            else:
-                colour = _CODE_COLORS["variable"]
-            previous = text
-        else:
-            colour = _CODE_COLORS.get(kind, _CODE_COLORS["plain"])
-            previous = ""
-        pieces.append((text, colour, kind == "comment"))
-    return pieces
-
-
-@st.cache_data(show_spinner=False)
-def build_code_tile():
-    """Return (base64 SVG, width, height) of a two-column, syntax-highlighted code tile."""
-    line_height, font_size = 21, 13
-    left = CODE_COLUMN_LEFT.rstrip("\n").split("\n")
-    right = CODE_COLUMN_RIGHT.rstrip("\n").split("\n")
-    rows = max(len(left), len(right))
-    left += [""] * (rows - len(left))
-    right += [""] * (rows - len(right))
-    width, height = 1400, (rows + 2) * line_height
-    parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
-        f'<g font-family="Consolas,Menlo,Monaco,\'DejaVu Sans Mono\',\'Liberation Mono\',monospace" font-size="{font_size}" '
-        f'fill="{_CODE_COLORS["plain"]}" style="white-space:pre" xml:space="preserve">',
-    ]
-    for gutter_x, code_x, lines in ((46, 62, left), (746, 762, right)):
-        for number, line in enumerate(lines, start=1):
-            y = (number + 1) * line_height
-            parts.append(
-                f'<text x="{gutter_x}" y="{y}" text-anchor="end" fill="{_CODE_COLORS["gutter"]}">{number}</text>'
-            )
-            if not line.strip():
-                continue
-            spans = []
-            for text, colour, is_comment in _highlight_line(line):
-                attrs = f' fill="{colour}"' if colour else ""
-                attrs += ' font-style="italic"' if is_comment else ""
-                spans.append(f"<tspan{attrs}>{html_escape(text, quote=False)}</tspan>")
-            parts.append(f'<text x="{code_x}" y="{y}">{"".join(spans)}</text>')
-    parts.append("</g></svg>")
-    encoded = base64.b64encode("".join(parts).encode("utf-8")).decode()
-    return encoded, width, height
-
-
-def code_background_css():
-    if not SHOW_CODE_BACKGROUND:
-        return ""
-    encoded, width, height = build_code_tile()
-    animation = (
-        f"animation: code-scroll {CODE_BG_SCROLL_SECONDS}s linear infinite;" if CODE_BG_SCROLL_SECONDS else ""
-    )
-    return f"""
-    .stApp::after {{
-        content: "";
-        position: fixed;
-        left: 0; right: 0; top: 0;
-        height: calc(100vh + {height}px);
-        z-index: 0;
-        pointer-events: none;
-        background: url("data:image/svg+xml;base64,{encoded}") 0 0 / {width}px {height}px repeat;
-        opacity: {CODE_BG_OPACITY};
-        will-change: transform;
-        {animation}
-    }}
-    @keyframes code-scroll {{ to {{ transform: translateY(-{height}px); }} }}
-    @media (prefers-reduced-motion: reduce) {{ .stApp::after {{ animation: none; }} }}
-    """
-
 
 STYLE_STATIC = """
 html { scroll-behavior: smooth; }
@@ -561,7 +366,7 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 
 /* about the experiment: compact cards */
 .exp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
-.exp-card { padding: .75rem 1rem .85rem; border-left: 2px solid var(--accent); background: linear-gradient(90deg, var(--hover), transparent 90%), var(--paper); }
+.exp-card { padding: .75rem 1rem .85rem; border-left: 2px solid var(--accent); background: linear-gradient(90deg, var(--hover), transparent 90%); }
 .exp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem 1rem; }
 .entry-label { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .entry-date { font-size: 1.02rem; color: var(--ink); }
@@ -632,11 +437,8 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 [data-testid="stAlert"] * { color: var(--text) !important; }
 [data-testid="stSpinner"] * { color: var(--muted) !important; }
 
-/* plots get a soft paper backing so the code behind them never disturbs the curves */
-[data-testid="stImage"] img, [data-testid="stImageContainer"] img { background: rgba(251, 249, 245, .94); border-radius: 6px; }
-
 /* tables rendered from CSV files */
-.table-wrap { overflow: auto; background: var(--paper); margin: .25rem 0 1rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.table-wrap { overflow: auto; margin: .25rem 0 1rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .data-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
 .data-table th {
     position: sticky; top: 0;
@@ -689,7 +491,7 @@ def build_style(p):
         "@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:"
         "ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');"
     )
-    return f"<style>{font_import}{root}{STYLE_STATIC}{code_background_css()}</style>"
+    return f"<style>{font_import}{root}{STYLE_STATIC}</style>"
 
 
 st.markdown(build_style(PALETTE), unsafe_allow_html=True)
