@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 import logging
 import re
@@ -44,53 +45,47 @@ GITHUB_URL = "https://github.com/YOUR_USERNAME/YOUR_REPOSITORY"
 OASIS1_URL = "https://sites.wustl.edu/oasisbrains/home/oasis-1/"
 OASIS2_URL = "https://sites.wustl.edu/oasisbrains/home/oasis-2/"
 
+OWNER_NAME = "Situ Kumar"
+
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 # ============================================================
 # 2. PAGE CONFIGURATION AND STYLING
-# The visual language (EB Garamond / Perpetua typography, warm paper
-# palette, hairline separators, pill buttons, light and dark themes)
-# follows the portfolio at https://situ0214.github.io/Portfolio/
+# Typography, colours and hairline details follow the portfolio at
+# https://situ0214.github.io/Portfolio/
 # ============================================================
 
 st.set_page_config(
     page_title="Brain MRI-Based Cognitive Decline Prediction System",
     page_icon="🧠",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
-LIGHT = {
-    "paper": "#f6f3ec", "paper_alt": "#eee9de", "ink": "#17150f", "text": "#2a2720",
-    "muted": "#7b7569", "accent": "#2d4b85", "panel": "#ffffff", "link": "#7b94c9",
-    "line": "rgba(70, 58, 34, .17)", "hover": "rgba(70, 58, 34, .06)",
-    "glow_a": "rgba(45, 75, 133, .11)", "glow_b": "rgba(190, 150, 90, .16)",
-    "scheme": "light",
+PALETTE = {
+    "paper": "#fbf9f5",       # page background (slightly lighter than before)
+    "paper_alt": "#f3efe6",   # side panel
+    "band": "#e6decd",        # heading bar: a darker shade of the same warm tone
+    "ink": "#17150f",
+    "text": "#2a2720",
+    "muted": "#7b7569",
+    "accent": "#2d4b85",
+    "panel": "#ffffff",
+    "link": "#5f7fbf",
+    "line": "rgba(70, 58, 34, .17)",
+    "hover": "rgba(70, 58, 34, .06)",
+    "glow_a": "rgba(45, 75, 133, .07)",
+    "glow_b": "rgba(190, 150, 90, .10)",
+    "good": "#4f8a62",
+    "warn": "#b8863b",
     # Solid colours used by Matplotlib.
-    "grid": "#d6d0c2",
+    "grid": "#d9d3c5",
     "series": ["#2d4b85", "#b8863b", "#5f8a6b", "#a2483b", "#7a6aa6", "#4b8c9c"],
-    "good": "#4f8a62", "warn": "#b8863b",
 }
-DARK = {
-    "paper": "#12151b", "paper_alt": "#171b23", "ink": "#f3efe7", "text": "#d8d3c8",
-    "muted": "#9b968b", "accent": "#8fb0f0", "panel": "#1b2029", "link": "#8fb0f0",
-    "line": "rgba(236, 226, 206, .14)", "hover": "rgba(236, 226, 206, .08)",
-    "glow_a": "rgba(143, 176, 240, .2)", "glow_b": "rgba(214, 172, 104, .13)",
-    "scheme": "dark",
-    "grid": "#343944",
-    "series": ["#8fb0f0", "#d6ac68", "#8fc4a0", "#e08a7c", "#b3a4e0", "#7cc4d4"],
-    "good": "#8fc4a0", "warn": "#d6ac68",
-}
-
-# The toggle widget lives in the sidebar; its value is already in session state
-# when the script reruns, so the theme can be chosen before anything is drawn.
-IS_DARK = bool(st.session_state.get("dark_mode", False))
-PALETTE = DARK if IS_DARK else LIGHT
 
 STYLE_STATIC = """
 html { scroll-behavior: smooth; }
-[data-testid="stMain"], section.main { scroll-behavior: smooth; }
 
 .stApp {
     background: var(--paper);
@@ -110,7 +105,7 @@ html { scroll-behavior: smooth; }
 .stApp p, .stApp li { color: var(--text); }
 ::selection { background: rgba(45, 75, 133, .18); }
 
-/* soft drifting glow, as on the portfolio home page */
+/* soft background glow */
 .stApp::before {
     content: "";
     position: fixed;
@@ -118,11 +113,9 @@ html { scroll-behavior: smooth; }
     z-index: 0;
     pointer-events: none;
     background:
-        radial-gradient(34rem 34rem at -4rem 0rem, var(--glow-a), transparent 65%),
-        radial-gradient(30rem 30rem at calc(100% + 3rem) 14rem, var(--glow-b), transparent 65%);
-    animation: drift 26s ease-in-out infinite alternate;
+        radial-gradient(34rem 34rem at -4rem 8rem, var(--glow-a), transparent 65%),
+        radial-gradient(30rem 30rem at calc(100% + 3rem) 22rem, var(--glow-b), transparent 65%);
 }
-@keyframes drift { to { transform: translate(2.5rem, 2rem) scale(1.06); } }
 [data-testid="stAppViewContainer"], [data-testid="stMain"], .main {
     position: relative;
     z-index: 1;
@@ -135,12 +128,40 @@ html { scroll-behavior: smooth; }
 [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] { pointer-events: auto; }
 [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer { display: none !important; }
 .block-container {
-    max-width: 72rem !important;
-    padding: 0 clamp(1.25rem, 4vw, 2.5rem) 3rem !important;
+    max-width: none !important;
+    padding: 0 var(--pad) 2rem !important;
 }
 [data-testid="stVerticalBlock"] { gap: 0.75rem; }
 
-/* sidebar */
+/* heading bar */
+.hero-band {
+    margin: 0 calc(-1 * var(--pad));
+    padding: clamp(2.6rem, 5vw, 3.8rem) 1.5rem clamp(2.2rem, 4vw, 3.2rem);
+    background: var(--band);
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+}
+.hero-title {
+    margin: 0 auto;
+    max-width: 62rem;
+    font-family: var(--name-font) !important;
+    font-size: clamp(1.9rem, 3.5vw, 2.8rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -.015em;
+    color: var(--ink);
+}
+.hero-title em { font-style: italic; color: var(--accent); }
+.hero-sub {
+    margin: 1rem auto 0;
+    max-width: 46rem;
+    font-size: 1.15rem;
+    line-height: 1.6;
+    color: var(--text);
+    opacity: .82;
+}
+
+/* side panel */
 [data-testid="stSidebar"] {
     background: var(--paper-alt);
     border-right: 1px solid var(--line);
@@ -148,7 +169,6 @@ html { scroll-behavior: smooth; }
 [data-testid="stSidebar"] > div:first-child { padding-top: 1.2rem; }
 [data-testid="stSidebar"] hr { margin: 1.1rem 0; }
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: var(--muted); }
-[data-testid="stSidebar"] label p { color: var(--text); font-size: .95rem; }
 .side-brand {
     margin: 0 0 .4rem;
     font-family: var(--name-font) !important;
@@ -163,151 +183,64 @@ html { scroll-behavior: smooth; }
     text-transform: uppercase;
     color: var(--muted);
 }
-.side-list { margin: 0; padding: 0; list-style: none; }
-.side-list li {
-    position: relative;
-    padding: .5rem 0 .5rem 1.1rem;
-    border-top: 1px solid var(--line);
-    font-size: .98rem;
-    line-height: 1.5;
-}
-.side-list li:last-child { border-bottom: 1px solid var(--line); }
-.side-list li::before {
-    content: "";
-    position: absolute; left: 0; top: 1.05em;
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--accent);
-}
-.side-list b { font-weight: 600; color: var(--ink); }
+.side-text { margin: 0 0 .8rem; font-size: .92rem; line-height: 1.6; color: var(--muted); text-align: justify; hyphens: auto; }
 
 /* links */
 a, [data-testid="stMarkdownContainer"] a {
     color: var(--link) !important;
     text-decoration: underline;
-    text-decoration-color: rgba(123, 148, 201, .6);
+    text-decoration-color: rgba(95, 127, 191, .55);
     text-decoration-thickness: 1px;
     text-underline-offset: .22em;
     transition: color .2s ease, text-decoration-color .2s ease;
 }
 a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !important; text-decoration-color: currentColor; }
 
-/* rules and separators */
+/* rules */
 [data-testid="stMarkdownContainer"] hr { border: 0; border-top: 1px solid var(--line); margin: 1.25rem 0; }
-.divider-line { height: 1px; margin: 1.75rem 0; border: 0; background: var(--line); }
+.divider-line { height: 1px; margin: 2.25rem 0; border: 0; background: var(--line); }
 
-/* navigation bar */
-.navbar { border-bottom: 1px solid var(--line); margin-bottom: 0; }
-.nav-inner { min-height: 4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 0; }
-.brand {
-    margin-right: 2.5rem;
-    font-family: var(--name-font) !important;
-    font-size: 1.5rem;
-    letter-spacing: .01em;
-    color: var(--ink) !important;
-    text-decoration: none !important;
-    white-space: nowrap;
-}
-.nav-links { display: flex; gap: 1.75rem; }
-.nav-links a {
-    padding: .4rem 0;
-    font-size: 1rem;
-    letter-spacing: .01em;
-    color: var(--muted) !important;
-    text-decoration: none !important;
-    border-bottom: 2px solid transparent;
-    transition: color .2s ease, border-color .2s ease;
-}
-.nav-links a:hover { color: var(--ink) !important; border-bottom-color: var(--accent); }
-.header-icons { display: flex; align-items: center; gap: .1rem; margin-left: auto; }
-.header-icons a, .footer-icons a {
-    display: grid; place-items: center;
-    width: 2.1rem; height: 2.1rem;
-    border-radius: 4px;
-    color: var(--muted) !important;
-    text-decoration: none !important;
-    transition: color .2s ease, background .2s ease;
-}
-.header-icons a:hover, .footer-icons a:hover { color: var(--accent) !important; background: var(--hover); }
-.header-icons svg, .footer-icons svg { width: 1.05rem; height: 1.05rem; display: block; fill: currentColor; }
-
-/* hero */
-.eyebrow { margin: 0 0 1.25rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-.hero-title {
+/* headings: one consistent scale */
+.section-head { margin: 0 0 1.25rem; }
+.section-head h2 {
     margin: 0;
     font-family: var(--name-font) !important;
-    font-size: clamp(2.3rem, 4.2vw, 3.3rem);
+    font-size: clamp(1.8rem, 3vw, 2.3rem);
     font-weight: 400;
-    line-height: 1.04;
-    letter-spacing: -.02em;
+    line-height: 1.1;
+    letter-spacing: -.015em;
     color: var(--ink);
 }
-.hero-title em { display: block; font-style: italic; color: var(--accent); }
-.hero-sub { margin: 1.1rem 0 0; max-width: 38rem; font-size: 1.15rem; line-height: 1.6; color: var(--muted); }
+.section-head::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: .9rem; background: var(--accent); }
+.group-title { margin: 2rem 0 .9rem; font-size: 1.4rem; font-weight: 400; line-height: 1.2; letter-spacing: -.005em; color: var(--ink); }
+.sub-title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
+.row-label { margin: 1.25rem 0 .6rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 
-.skills { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
-.badge {
-    display: inline-flex; height: 1.6rem; overflow: hidden; border-radius: 2px;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
-    font-size: .6rem; font-weight: 600; letter-spacing: .09em; line-height: 1;
-    text-transform: uppercase; color: #fff; transition: transform .25s ease;
-}
-.badge:hover { transform: translateY(-2px); }
-.badge .k, .badge .v { display: flex; align-items: center; padding: 0 .65rem; white-space: nowrap; color: #fff; font-family: inherit !important; }
-.badge .k { background: #444d56; }
-.badge .v { background: var(--c); }
-
-.side-title { margin: 0 0 .25rem; font-size: 1.45rem; font-weight: 400; line-height: 1.2; letter-spacing: -.005em; color: var(--ink); }
-.prose p {
-    margin: 0 0 1.1rem;
-    max-width: 38rem;
-    font-size: 1.1rem;
-    line-height: 1.85;
-    letter-spacing: .015em;
-    text-align: justify;
-    hyphens: auto;
-    -webkit-hyphens: auto;
-}
-.prose p:last-child { margin-bottom: 0; }
-.prose b, .prose strong, .entry-text b { font-weight: 600; color: var(--ink); }
-.note {
-    margin-top: 1.5rem;
-    padding: .9rem 1.1rem;
-    border-left: 2px solid var(--accent);
-    background: linear-gradient(90deg, var(--hover), transparent 90%);
-    font-size: 1rem;
-    line-height: 1.65;
-    color: var(--text);
-}
-.note b { color: var(--ink); font-weight: 600; }
-
-/* input panel (the "thought to share" position) */
-.input-label { margin: 0 0 .6rem; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.input-title { margin: 0 0 .6rem; font-size: 1.45rem; font-weight: 400; line-height: 1.2; color: var(--ink); }
-.input-text { margin: 0 0 .9rem; font-size: .98rem; line-height: 1.6; color: var(--muted); text-align: justify; hyphens: auto; }
-.input-text code, .prose code, .entry-text code, .section-intro code {
+/* body text */
+.lead { max-width: 52rem; margin: 0 0 1rem; font-size: 1.05rem; line-height: 1.75; letter-spacing: .01em; text-align: justify; hyphens: auto; color: var(--text); }
+.section-intro { max-width: 52rem; margin: 0 0 1.5rem; font-size: 1.08rem; line-height: 1.8; letter-spacing: .015em; text-align: justify; hyphens: auto; color: var(--text); }
+.lead code, .section-intro code {
     font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace !important;
     font-size: .82em; padding: .05rem .35rem; border: 1px solid var(--line); border-radius: 3px;
     background: var(--hover); color: var(--ink);
 }
-.field-label { margin: .2rem 0 .35rem; font-size: .72rem; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.field-label { margin: .6rem 0 .35rem; font-size: .72rem; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.caption { margin: .6rem 0 0; max-width: 52rem; font-size: .92rem; line-height: 1.6; color: var(--muted); }
 
-/* section headings */
-.section-head { margin: 0 0 1.5rem; }
-.section-head h2 {
-    margin: 0;
-    font-family: var(--name-font) !important;
-    font-size: clamp(1.9rem, 3.6vw, 2.5rem);
-    font-weight: 400;
-    line-height: 1.08;
-    letter-spacing: -.02em;
-    color: var(--ink);
+/* explanation panel (right) */
+.aside { padding-left: 1.5rem; border-left: 1px solid var(--line); }
+.aside p { margin: 0 0 1rem; font-size: 1rem; line-height: 1.75; letter-spacing: .01em; text-align: justify; hyphens: auto; }
+.aside b { font-weight: 600; color: var(--ink); }
+.note {
+    margin-top: 1.25rem;
+    padding: .85rem 1rem;
+    border-left: 2px solid var(--accent);
+    background: linear-gradient(90deg, var(--hover), transparent 90%);
+    font-size: .95rem;
+    line-height: 1.65;
+    color: var(--text);
 }
-.section-head::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: 1rem; background: var(--accent); }
-.section-intro { max-width: 46rem; margin: 0 0 1.5rem; font-size: 1.08rem; line-height: 1.8; letter-spacing: .015em; text-align: justify; hyphens: auto; color: var(--text); }
-.group-title { margin: 2rem 0 .9rem; font-size: 1.4rem; font-weight: 400; line-height: 1.2; letter-spacing: -.005em; color: var(--ink); }
-.sub-title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
-.row-label { margin: 1.5rem 0 .6rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-.caption { margin: .6rem 0 0; max-width: 46rem; font-size: .92rem; line-height: 1.6; color: var(--muted); }
+.note b { color: var(--ink); font-weight: 600; }
 
 /* entries (ruled list, as on the portfolio) */
 .entry { padding: 1.25rem 0 1.4rem; border-top: 1px solid var(--line); transition: background .35s ease; }
@@ -317,24 +250,23 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 .entry-label { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .entry-date { font-size: .95rem; letter-spacing: .03em; color: var(--muted); white-space: nowrap; }
 .entry-title { margin: .4rem 0 .55rem; font-size: 1.3rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
-.entry-text { margin: 0; max-width: 46rem; font-size: 1.05rem; line-height: 1.8; letter-spacing: .015em; text-align: justify; hyphens: auto; color: var(--text); }
-.entry-text + .entry-text { margin-top: .9rem; }
+.entry-text { margin: 0; max-width: 52rem; font-size: 1.05rem; line-height: 1.8; letter-spacing: .015em; text-align: justify; hyphens: auto; color: var(--text); }
 
 /* prediction output */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stat { padding: 1rem 1rem 1rem 0; }
-.stat + .stat { padding-left: 1rem; border-left: 1px solid var(--line); }
+.stat + .stat { padding-left: 1.25rem; border-left: 1px solid var(--line); }
 .stat-label { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.stat-value { margin-top: .2rem; font-family: var(--name-font) !important; font-size: 1.9rem; line-height: 1.15; color: var(--ink); }
+.stat-value { margin-top: .2rem; font-family: var(--name-font) !important; font-size: 2rem; line-height: 1.15; color: var(--ink); }
 .result { margin-top: 1.1rem; padding: .95rem 1.1rem; border: 1px solid var(--line); border-left-width: 3px; border-radius: 4px; background: var(--panel); }
 .result.normal { border-left-color: var(--good); }
 .result.positive { border-left-color: var(--warn); }
 .result b { font-weight: 600; color: var(--ink); }
 
 /* inputs */
-[data-baseweb="tab-list"] { gap: 1.25rem; background: transparent; }
+[data-baseweb="tab-list"] { gap: 1.5rem; background: transparent; }
 button[data-baseweb="tab"] { background: transparent; padding: .45rem 0; height: auto; }
-button[data-baseweb="tab"] p { font-size: .95rem; color: var(--muted); }
+button[data-baseweb="tab"] p { font-size: 1rem; color: var(--muted); }
 button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:hover p { color: var(--ink); }
 [data-baseweb="tab-highlight"] { background-color: var(--accent) !important; height: 2px; }
 [data-baseweb="tab-border"] { background-color: var(--line) !important; }
@@ -357,7 +289,7 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 [data-testid="stWidgetLabel"] p { color: var(--muted); font-size: .85rem; letter-spacing: .06em; }
 [data-testid="stImageCaption"], [data-testid="stCaptionContainer"] { color: var(--muted); font-size: .82rem; }
 
-.stButton > button, .stDownloadButton > button {
+.stButton > button {
     padding: .4rem 1.1rem;
     border: 1px solid var(--ink) !important;
     border-radius: 999px;
@@ -365,9 +297,8 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
     color: var(--ink);
     transition: background-size .4s cubic-bezier(.2, .7, .2, 1), color .4s ease;
 }
-.stButton > button p, .stDownloadButton > button p { color: inherit !important; font-size: .92rem; }
-.stButton > button:hover, .stButton > button:focus-visible,
-.stDownloadButton > button:hover, .stDownloadButton > button:focus-visible {
+.stButton > button p { color: inherit !important; font-size: .95rem; }
+.stButton > button:hover, .stButton > button:focus-visible {
     background-size: 100% 100% !important;
     color: var(--paper) !important;
     outline: none;
@@ -392,41 +323,15 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 .data-table tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:hover td { background: var(--hover); }
 
-/* "next section" rows */
-.next {
-    display: flex; align-items: baseline; gap: 1rem;
-    margin-top: 3rem; padding: 1.25rem 0;
-    border-top: 1px solid var(--line);
-    text-decoration: none !important;
-    color: inherit !important;
-}
-.next-label { font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-.next-name { flex: 1; font-family: var(--name-font) !important; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; letter-spacing: -.01em; color: var(--ink); transition: color .2s ease; }
-.next-arrow { margin-left: auto; font-size: 1.5rem; line-height: 1; color: var(--accent); transition: transform .2s ease; animation: nudge 2.4s ease-in-out infinite; }
-.next:hover .next-name { color: var(--accent); }
-.next:hover .next-arrow { transform: translateY(4px); animation: none; }
-.next.up .next-arrow { animation-name: nudge-up; }
-.next.up:hover .next-arrow { transform: translateY(-4px); }
-@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-@keyframes nudge-up { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-
 /* footer */
-.site-footer { margin-top: 2.5rem; border-top: 1px solid var(--line); }
-.footer-inner { min-height: 4rem; padding: .75rem 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; color: var(--muted); }
-.footer-inner b { font-weight: 500; color: var(--ink); }
-.footer-inner span { font-size: .92rem; }
-.footer-icons { display: flex; align-items: center; gap: .1rem; }
-.disclaimer { margin: 0; padding-bottom: 1rem; font-size: .85rem; line-height: 1.6; color: var(--muted); }
+.site-footer { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center; }
+.disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: var(--muted); }
+.copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--ink); }
 
-@media (prefers-reduced-motion: reduce) {
-    .stApp::before, .next-arrow { animation: none; }
-    html, [data-testid="stMain"], section.main { scroll-behavior: auto; }
-}
 @media (max-width: 900px) {
     .stats { grid-template-columns: 1fr; }
     .stat + .stat { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
-    .nav-links { gap: 1.1rem; }
-    .brand { margin-right: 1.25rem; font-size: 1.3rem; }
+    .aside { padding-left: 0; border-left: 0; }
 }
 """
 
@@ -434,12 +339,13 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 def build_style(p):
     root = f"""
     :root {{
-        --paper: {p['paper']}; --paper-alt: {p['paper_alt']}; --ink: {p['ink']}; --text: {p['text']};
-        --muted: {p['muted']}; --accent: {p['accent']}; --panel: {p['panel']}; --link: {p['link']};
-        --line: {p['line']}; --hover: {p['hover']};
+        --paper: {p['paper']}; --paper-alt: {p['paper_alt']}; --band: {p['band']};
+        --ink: {p['ink']}; --text: {p['text']}; --muted: {p['muted']}; --accent: {p['accent']};
+        --panel: {p['panel']}; --link: {p['link']}; --line: {p['line']}; --hover: {p['hover']};
         --glow-a: {p['glow_a']}; --glow-b: {p['glow_b']};
         --good: {p['good']}; --warn: {p['warn']};
-        color-scheme: {p['scheme']};
+        --pad: max(1.5rem, calc((100vw - 80rem) / 2));
+        color-scheme: light;
         --name-font: "Footlight MT Light", "Footlight MT", "EB Garamond", Georgia, serif;
         --body: Perpetua, "EB Garamond", "Palatino Linotype", "Book Antiqua", Georgia, serif;
     }}
@@ -525,38 +431,22 @@ def render_table(df, max_height="16rem"):
     )
 
 
-def next_link(name, href, label="Next", up=False):
-    arrow = "↑" if up else "↓"
-    html(
-        f"""
-        <a class="next{' up' if up else ''}" href="{href}">
-            <span class="next-label">{label}</span>
-            <span class="next-name">{name}</span>
-            <span class="next-arrow">{arrow}</span>
-        </a>
-        """
-    )
-
-
 def section_head(title):
     html(f'<div class="section-head"><h2>{title}</h2></div>')
 
 
-GITHUB_ICON = (
-    '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34'
-    "-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09"
-    ".63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0"
-    "c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85"
-    'v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>'
-)
-
-
 # ============================================================
 # 4. MODEL ARCHITECTURE
-# Must match the architecture used to create the checkpoint.
+# The checkpoint may come from either of two layouts:
+#   (a) named layers: conv1 / conv2 / conv3 / fc1 / fc2
+#   (b) nn.Sequential blocks: features.N / classifier.N
+# Layout (b) is rebuilt automatically from the tensor shapes stored in the
+# checkpoint, so the architecture always matches the saved weights.
 # ============================================================
 
 class CNNModel(nn.Module):
+    """Layout (a): named layers."""
+
     def __init__(self):
         super().__init__()
         self.conv1 = nn.Conv2d(1, 16, kernel_size=3, padding=1)
@@ -579,6 +469,88 @@ class CNNModel(nn.Module):
         return self.fc2(x)
 
 
+def infer_sequential_layout(shapes):
+    """Read layer sizes for layout (b) from a {key: shape} mapping."""
+    conv_ids = sorted(
+        {int(k.split(".")[1]) for k, s in shapes.items()
+         if k.startswith("features.") and k.endswith(".weight") and len(s) == 4}
+    )
+    fc_ids = sorted(
+        {int(k.split(".")[1]) for k, s in shapes.items()
+         if k.startswith("classifier.") and k.endswith(".weight") and len(s) == 2}
+    )
+    if not conv_ids or not fc_ids:
+        raise ValueError("The checkpoint has no convolutional or fully connected layers that can be recognised.")
+
+    convs = [tuple(shapes[f"features.{i}.weight"]) for i in conv_ids]   # (out, in, kh, kw)
+    fcs = [tuple(shapes[f"classifier.{i}.weight"]) for i in fc_ids]     # (out, in)
+
+    last_channels = convs[-1][0]
+    flat_size = fcs[0][1]
+    side = int(round((flat_size / last_channels) ** 0.5))
+    if flat_size % last_channels or side * side * last_channels != flat_size:
+        raise ValueError(
+            f"The first fully connected layer expects {flat_size} inputs, which does not "
+            f"correspond to a square feature map with {last_channels} channels."
+        )
+    return conv_ids, fc_ids, convs, fcs, side
+
+
+class SequentialCNN(nn.Module):
+    """Layout (b): a Conv-ReLU-MaxPool feature extractor followed by a classifier."""
+
+    def __init__(self, convs, fcs, side, input_size=224):
+        super().__init__()
+        layers = []
+        self.conv_positions = []
+        size = input_size
+        for n, (out_c, in_c, kh, _kw) in enumerate(convs):
+            self.conv_positions.append(len(layers))
+            layers.append(nn.Conv2d(in_c, out_c, kernel_size=kh, padding=kh // 2))
+            layers.append(nn.ReLU())
+            if n < len(convs) - 1:
+                layers.append(nn.MaxPool2d(2))
+                size //= 2
+        # Bring the final feature map to the size the classifier was trained on.
+        if size // 2 >= side:
+            layers.append(nn.MaxPool2d(2))
+            size //= 2
+        if size != side:
+            layers.append(nn.AdaptiveAvgPool2d((side, side)))
+        self.features = nn.Sequential(*layers)
+
+        head = [nn.Flatten()]
+        self.fc_positions = []
+        for n, (out_f, in_f) in enumerate(fcs):
+            self.fc_positions.append(len(head))
+            head.append(nn.Linear(in_f, out_f))
+            if n < len(fcs) - 1:
+                head.append(nn.ReLU())
+                head.append(nn.Dropout(0.4))
+        self.classifier = nn.Sequential(*head)
+
+    def forward(self, x):
+        return self.classifier(self.features(x))
+
+
+def remap_sequential_state(model, state, conv_ids, fc_ids):
+    """Rename checkpoint keys to this model's module positions, refusing to drop any weights."""
+    remapped, used = {}, set()
+    for block, positions, ids in (
+        ("features", model.conv_positions, conv_ids),
+        ("classifier", model.fc_positions, fc_ids),
+    ):
+        for position, old_id in zip(positions, ids):
+            for kind in ("weight", "bias"):
+                old_key = f"{block}.{old_id}.{kind}"
+                remapped[f"{block}.{position}.{kind}"] = state[old_key]
+                used.add(old_key)
+    leftover = [k for k in state if k not in used]
+    if leftover:
+        raise ValueError(f"The checkpoint contains layers this app cannot rebuild: {leftover}")
+    return remapped
+
+
 @st.cache_resource(show_spinner="Loading the trained CNN model...")
 def load_model(model_path_string):
     model_path = Path(model_path_string)
@@ -587,8 +559,6 @@ def load_model(model_path_string):
             f"Model checkpoint not found: {model_path}. "
             "Place Best_performing_CNN_model.pth in the same folder as app.py."
         )
-
-    model = CNNModel().to(DEVICE)
 
     # weights_only=True is safer for state-dict checkpoints.
     try:
@@ -613,7 +583,22 @@ def load_model(model_path_string):
     for key, value in state_dict.items():
         cleaned_state[key.replace("module.", "", 1)] = value
 
-    model.load_state_dict(cleaned_state, strict=True)
+    if "conv1.weight" in cleaned_state:
+        model = CNNModel().to(DEVICE)
+        model.load_state_dict(cleaned_state, strict=True)
+    elif "features.0.weight" in cleaned_state and any(k.startswith("classifier.") for k in cleaned_state):
+        shapes = {k: tuple(v.shape) for k, v in cleaned_state.items()}
+        conv_ids, fc_ids, convs, fcs, side = infer_sequential_layout(shapes)
+        model = SequentialCNN(convs, fcs, side).to(DEVICE)
+        model.load_state_dict(
+            remap_sequential_state(model, cleaned_state, conv_ids, fc_ids), strict=True
+        )
+    else:
+        raise ValueError(
+            "The checkpoint layout is not recognised. Layer names found: "
+            + ", ".join(list(cleaned_state)[:8])
+        )
+
     model.eval()
     return model
 
@@ -652,15 +637,10 @@ def image_to_tensor(image):
     return torch.from_numpy(array).unsqueeze(0)
 
 
-def load_image_uploads(uploaded_files):
-    if len(uploaded_files) != 10:
-        raise ValueError(f"Please upload exactly 10 MRI slices. You selected {len(uploaded_files)}.")
-
-    tensors = []
-    for file in uploaded_files:
-        image = Image.open(file)
-        tensors.append(image_to_tensor(image))
-    return torch.stack(tensors, dim=0)
+def load_image_upload(uploaded_file):
+    """One JPG/JPEG slice -> tensor of shape [1, 1, 224, 224]."""
+    image = Image.open(uploaded_file)
+    return image_to_tensor(image).unsqueeze(0)
 
 
 def load_pt_upload(uploaded_file):
@@ -702,7 +682,8 @@ def load_pt_upload(uploaded_file):
 
 
 def predict_participant(model, slice_tensor):
-    if slice_tensor.shape != (10, 1, 224, 224):
+    """Average the class probabilities over all supplied slices (1 for an image, 10 for a tensor)."""
+    if slice_tensor.ndim != 4 or slice_tensor.shape[0] < 1 or tuple(slice_tensor.shape[1:]) != (1, 224, 224):
         raise ValueError(f"Unexpected input shape: {tuple(slice_tensor.shape)}")
 
     slice_tensor = slice_tensor.to(DEVICE)
@@ -713,7 +694,7 @@ def predict_participant(model, slice_tensor):
 
     predicted_class = int(torch.argmax(participant_probabilities).item())
     confidence = float(participant_probabilities[predicted_class].item())
-    return predicted_class, confidence, participant_probabilities.cpu().numpy()
+    return predicted_class, confidence, participant_probabilities.cpu().numpy(), int(slice_tensor.shape[0])
 
 
 # ============================================================
@@ -808,24 +789,23 @@ def plot_metric_comparison(df1, df2):
         st.info("The metrics files do not have recognisable metric columns. Their contents are shown below.")
         if df1 is not None:
             html('<p class="sub-title">Experiment 1</p>')
-            render_table(df1)
+            render_table(df1, max_height="10rem")
         if df2 is not None:
             html('<p class="sub-title">Experiment 2</p>')
-            render_table(df2)
+            render_table(df2, max_height="10rem")
         return
 
     plot_df = pd.DataFrame(records)
     pivot = plot_df.pivot_table(index="Metric", columns="Experiment", values="Value", aggfunc="first")
-    fig, ax = plt.subplots(figsize=(10, 3.7))
-    pivot.plot(kind="bar", ax=ax, width=0.72)
-    ax.set_title("Metric comparison across reciprocal experiments")
+    fig, ax = plt.subplots(figsize=(4.6, 3.6))
+    pivot.plot(kind="bar", ax=ax, width=0.74)
     ax.set_ylabel("Score")
     ax.set_xlabel("")
     ax.set_ylim(0, max(1.0, float(plot_df["Value"].max()) * 1.12))
     ax.grid(axis="y", alpha=0.45)
     ax.set_axisbelow(True)
-    ax.legend(title="")
-    plt.xticks(rotation=0)
+    ax.legend(title="", loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
+    plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
     fig.tight_layout()
     show_fig(fig)
 
@@ -891,7 +871,7 @@ def plot_validation_results(df, title):
 
 
 def plot_probabilities(probability_df):
-    fig, ax = plt.subplots(figsize=(5.4, 2.3))
+    fig, ax = plt.subplots(figsize=(6.4, 2.3))
     labels = probability_df["CDR category"].tolist()
     values = probability_df["Mean predicted probability"].tolist()
     bars = ax.barh(labels, values, color=[PALETTE["series"][0], PALETTE["series"][1]], height=0.5)
@@ -907,12 +887,11 @@ def plot_probabilities(probability_df):
 
 
 # ============================================================
-# 7. LEFT SIDEBAR
+# 7. SIDE PANEL (collapsible): links and overall metric comparison
 # ============================================================
 
 with st.sidebar:
     html('<p class="side-brand">Project Panel</p>')
-    st.toggle("Dark mode", key="dark_mode")
     st.markdown("---")
 
     html('<p class="side-h">Project repository</p>')
@@ -925,69 +904,44 @@ with st.sidebar:
     st.markdown(f"[OASIS-2 dataset website ↗]({OASIS2_URL})")
 
     st.markdown("---")
-    html('<p class="side-h">Study overview</p>')
+    html('<p class="side-h">Overall performance metric comparison</p>')
     html(
         """
-        <ul class="side-list">
-            <li><b>Input:</b> 10 selected MRI slices</li>
-            <li><b>Model:</b> Convolutional Neural Network</li>
-            <li><b>Output:</b> Participant-level CDR category</li>
-            <li><b>Experiments:</b> Reciprocal OASIS-1 / OASIS-2 evaluation</li>
-        </ul>
+        <p class="side-text">Grouped bars compare accuracy, precision, recall, F1-score and ROC-AUC
+        (score on the vertical axis) between Experiment 1 and Experiment 2.</p>
         """
     )
-    st.markdown("---")
-    st.caption("Academic project · MRI-based classification")
+    metrics1 = load_csv(CSV_FILES["Metrics – Experiment 1"])
+    metrics2 = load_csv(CSV_FILES["Metrics – Experiment 2"])
+    plot_metric_comparison(metrics1, metrics2)
 
 
 # ============================================================
-# 8. NAVIGATION BAR
+# 8. HEADING BAR
 # ============================================================
 
 html(
-    f"""
-    <header class="navbar">
-        <div class="nav-inner">
-            <a class="brand" href="#home">Brain MRI Dashboard</a>
-            <nav class="nav-links" aria-label="Main">
-                <a href="#home">Home</a>
-                <a href="#results">Results</a>
-                <a href="#about">Experiment</a>
-            </nav>
-            <div class="header-icons">
-                <a href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">{GITHUB_ICON}</a>
-            </div>
-        </div>
-    </header>
-    <div id="home"></div>
     """
-)
-
-
-# ============================================================
-# 9. HOME: INTRODUCTION (LEFT) AND MRI INPUT / PREDICTION (RIGHT)
-# ============================================================
-
-st.markdown('<div style="height:2.5rem"></div>', unsafe_allow_html=True)
-intro_col, input_col = st.columns([1.15, 0.85], gap="large")
-
-with intro_col:
-    html(
-        """
+    <div class="hero-band">
         <h1 class="hero-title">Brain MRI-Based Cognitive Decline <em>Prediction System</em></h1>
         <p class="hero-sub">A CNN-based academic project exploring cognitive impairment classification and cross-dataset generalization.</p>
-        <ul class="skills" aria-label="Technology">
-            <li class="badge" style="--c:#3776AB"><span class="k">Lang</span><span class="v">Python</span></li>
-            <li class="badge" style="--c:#013243"><span class="k">Data</span><span class="v">NumPy</span></li>
-            <li class="badge" style="--c:#150458"><span class="k">Data</span><span class="v">Pandas</span></li>
-            <li class="badge" style="--c:#F7931E"><span class="k">ML</span><span class="v">scikit-learn</span></li>
-            <li class="badge" style="--c:#11557C"><span class="k">Viz</span><span class="v">Matplotlib</span></li>
-            <li class="badge" style="--c:#EE4C2C"><span class="k">DL</span><span class="v">PyTorch</span></li>
-            <li class="badge" style="--c:#FF4B4B"><span class="k">UI</span><span class="v">Streamlit</span></li>
-        </ul>
-        <hr class="divider-line">
-        <h3 class="side-title">Understanding cognitive decline</h3>
-        <div class="prose" style="margin-top:.9rem">
+    </div>
+    """
+)
+st.markdown('<div style="height:1.5rem"></div>', unsafe_allow_html=True)
+
+
+# ============================================================
+# 9. MRI INPUT AND PREDICTION (main focus, left) AND EXPLANATION (right)
+# ============================================================
+
+main_col, aside_col = st.columns([1.9, 1], gap="large")
+
+with aside_col:
+    html(
+        """
+        <div class="aside">
+            <h3 class="group-title" style="margin-top:.4rem">Understanding cognitive decline</h3>
             <p>Cognitive decline refers to a reduction in abilities such as memory, thinking, reasoning and everyday
             cognitive functioning. In this project, cognitive status is represented using the Clinical Dementia Rating
             (CDR): <b>CDR = 0</b> is treated as the cognitively normal category, while <b>CDR ≥ 0.5</b> is treated as
@@ -995,49 +949,41 @@ with intro_col:
             <p>This dashboard uses a trained Convolutional Neural Network (CNN) to analyse structural brain MRI slices
             and estimate the participant-level category. It also presents the statistical results of two reciprocal
             experiments conducted on OASIS-1 and OASIS-2.</p>
+            <div class="note"><b>Important:</b> this is an academic model demonstration. A CDR-positive prediction is not
+            a diagnosis of Alzheimer's disease or any other medical condition.</div>
         </div>
-        <div class="note"><b>Important:</b> this is an academic model demonstration. A CDR-positive prediction is not
-        a diagnosis of Alzheimer's disease or any other medical condition.</div>
         """
     )
 
-uploaded_files = None
+uploaded_image = None
 uploaded_pt = None
 prediction = None
 
-with input_col:
+with main_col:
+    section_head("MRI input and prediction")
     html(
         """
-        <p class="input-label">Section 1</p>
-        <h3 class="input-title">MRI input and prediction</h3>
-        <p class="input-text">Upload <b>exactly 10 MRI slices belonging to one participant</b>, either as ten JPG/JPEG
-        images or as a single <code>.pt</code> tensor of shape <code>[10, 1, 224, 224]</code>. Please do not upload
-        slices from different participants or the complete dataset tensor.</p>
+        <p class="lead">Upload a single JPG/JPEG MRI slice, or one <code>.pt</code> tensor containing the 10 slices of
+        one participant, with shape <code>[10, 1, 224, 224]</code>. Please do not upload slices from different
+        participants or the complete dataset tensor.</p>
         <p class="field-label">Select input format</p>
         """
     )
 
-    tab_images, tab_tensor = st.tabs(["Upload 10 JPG/JPEG slices", "Upload one preprocessed .pt tensor"])
+    tab_image, tab_tensor = st.tabs(["Upload one JPG/JPEG image", "Upload one preprocessed .pt tensor"])
 
-    with tab_images:
-        uploaded_files = st.file_uploader(
-            "Select 10 MRI slice images",
+    with tab_image:
+        uploaded_image = st.file_uploader(
+            "Select one MRI slice image",
             type=["jpg", "jpeg"],
-            accept_multiple_files=True,
-            help="Choose exactly 10 slices from the same participant.",
+            accept_multiple_files=False,
+            help="Choose a single MRI slice in JPG/JPEG format.",
         )
-        if uploaded_files:
-            st.caption(f"{len(uploaded_files)} file(s) selected. Exactly 10 are required.")
-            if len(uploaded_files) == 10:
-                preview_cols = st.columns(5)
-                for i, file in enumerate(uploaded_files):
-                    with preview_cols[i % 5]:
-                        preview = Image.open(file)
-                        call_stretch(st.image, preview, caption=f"Slice {i + 1}")
-                        file.seek(0)
-        run_images = call_stretch(
-            st.button, "Run participant-level prediction", key="run_images"
-        )
+        if uploaded_image is not None:
+            st.caption(f"Selected file: {uploaded_image.name}")
+            st.image(Image.open(uploaded_image), caption="Uploaded slice", width=240)
+            uploaded_image.seek(0)
+        run_image = call_stretch(st.button, "Run prediction", key="run_image")
 
     with tab_tensor:
         uploaded_pt = st.file_uploader(
@@ -1048,22 +994,19 @@ with input_col:
         )
         if uploaded_pt is not None:
             st.caption(f"Selected file: {uploaded_pt.name}")
-        run_tensor = call_stretch(
-            st.button, "Run participant-level prediction", key="run_tensor"
-        )
+        run_tensor = call_stretch(st.button, "Run prediction", key="run_tensor")
 
-    if run_images or run_tensor:
+    if run_image or run_tensor:
         try:
-            if run_images:
-                if not uploaded_files or len(uploaded_files) != 10:
-                    st.error("Please select exactly 10 JPG/JPEG images before running prediction.")
-                    slice_tensor = None
+            slice_tensor = None
+            if run_image:
+                if uploaded_image is None:
+                    st.error("Please upload a JPG/JPEG image before running prediction.")
                 else:
-                    slice_tensor = load_image_uploads(uploaded_files)
+                    slice_tensor = load_image_upload(uploaded_image)
             else:
                 if uploaded_pt is None:
                     st.error("Please upload a .pt tensor before running prediction.")
-                    slice_tensor = None
                 else:
                     slice_tensor = load_pt_upload(uploaded_pt)
 
@@ -1079,64 +1022,59 @@ with input_col:
                 "as the training data."
             )
 
+    if prediction is not None:
+        predicted_class, confidence, probabilities, n_slices = prediction
 
-# ------------------------------------------------------------
-# Prediction output (appears below the home block once a prediction is run)
-# ------------------------------------------------------------
+        html('<h3 class="group-title">Prediction details</h3>')
 
-if prediction is not None:
-    predicted_class, confidence, probabilities = prediction
+        predicted_label = (
+            "CDR = 0 · Cognitively normal category"
+            if predicted_class == 0
+            else "CDR ≥ 0.5 · CDR-positive impairment category"
+        )
+        predicted_short = "CDR = 0" if predicted_class == 0 else "CDR ≥ 0.5"
+        result_class = "normal" if predicted_class == 0 else "positive"
 
-    html('<hr class="divider-line">')
-    html('<h3 class="group-title" style="margin-top:0">Prediction details</h3>')
-
-    predicted_label = (
-        "CDR = 0 · Cognitively normal category"
-        if predicted_class == 0
-        else "CDR ≥ 0.5 · CDR-positive impairment category"
-    )
-    predicted_short = "CDR = 0" if predicted_class == 0 else "CDR ≥ 0.5"
-    result_class = "normal" if predicted_class == 0 else "positive"
-
-    left, right = st.columns([1, 1], gap="large")
-    with left:
         html(
             f"""
             <div class="stats">
                 <div class="stat"><div class="stat-label">Predicted category</div><div class="stat-value">{predicted_short}</div></div>
                 <div class="stat"><div class="stat-label">Prediction confidence</div><div class="stat-value">{confidence * 100:.2f}%</div></div>
-                <div class="stat"><div class="stat-label">Slices analysed</div><div class="stat-value">10</div></div>
+                <div class="stat"><div class="stat-label">Slices analysed</div><div class="stat-value">{n_slices}</div></div>
             </div>
             <div class="result {result_class}"><b>Model output:</b> {predicted_label}</div>
-            <p class="caption">The participant-level probabilities are obtained by averaging the class probabilities
-            across the 10 uploaded slices. The displayed confidence is the probability assigned to the predicted category.</p>
             """
         )
-    with right:
+
         probability_df = pd.DataFrame(
             {
                 "CDR category": ["CDR = 0", "CDR ≥ 0.5"],
                 "Mean predicted probability": probabilities,
             }
         )
-        html('<p class="sub-title">Mean class probabilities</p>')
+        html('<p class="sub-title" style="margin-top:1.25rem">Mean class probabilities</p>')
         plot_probabilities(probability_df)
+        html(
+            """
+            <p class="caption">Probabilities are averaged across the uploaded slices (ten for a tensor, one for a single
+            image). The displayed confidence is the probability assigned to the predicted category.</p>
+            """
+        )
 
-next_link("Experimental results", "#results")
+html('<hr class="divider-line">')
 
 
 # ============================================================
-# 10. STATISTICAL RESULTS FROM THE CSV FILES
+# 10. EXPERIMENTAL RESULTS AND STATISTICAL CURVES
 # ============================================================
 
-html('<div id="results"></div>')
-html('<p class="input-label" style="margin-top:2.5rem">Section 2</p>')
 section_head("Experimental results and statistical curves")
 html(
     """
-    <p class="section-intro">The plots and tables below are generated from the CSV files placed beside
-    <code>app.py</code>. They summarise the training behaviour, internal validation and reciprocal
-    cross-dataset evaluation of the model.</p>
+    <p class="section-intro">Training curves show accuracy and loss against epoch for the training and validation sets.
+    Validation results are shown as receiver operating characteristic (ROC) curves, plotted as true positive rate against
+    false positive rate and summarised by the ROC-AUC, for internal validation and for cross-dataset evaluation, where
+    participant-level predictions are available.</p>
     """
 )
 
@@ -1146,8 +1084,6 @@ internal1 = load_csv(CSV_FILES["Internal validation – Experiment 1"])
 internal2 = load_csv(CSV_FILES["Internal validation – Experiment 2"])
 cross1 = load_csv(CSV_FILES["Cross-dataset validation – Experiment 1"])
 cross2 = load_csv(CSV_FILES["Cross-dataset validation – Experiment 2"])
-metrics1 = load_csv(CSV_FILES["Metrics – Experiment 1"])
-metrics2 = load_csv(CSV_FILES["Metrics – Experiment 2"])
 
 # --- Training and validation curves: Experiment 1 and Experiment 2 in one row ---
 html('<h3 class="group-title" style="margin-top:0">Training and validation curves</h3>')
@@ -1165,7 +1101,7 @@ with col_e2:
     else:
         st.warning(f"Missing file: {CSV_FILES['Training history – Experiment 2'].name}")
 
-html('<hr class="divider-line">')
+html('<hr class="divider-line" style="margin:1.75rem 0">')
 
 # --- Internal and cross-dataset validation: both in one row, per experiment ---
 html('<h3 class="group-title" style="margin-top:0">Internal and cross-dataset validation results</h3>')
@@ -1179,9 +1115,7 @@ with col_ext1:
     html('<p class="sub-title">Cross-dataset validation · OASIS-1 → OASIS-2</p>')
     plot_validation_results(cross1, "OASIS-1 to OASIS-2")
 
-html('<hr class="divider-line">')
-
-html('<p class="row-label" style="margin-top:0">Experiment 2</p>')
+html('<p class="row-label">Experiment 2</p>')
 col_int2, col_ext2 = st.columns(2, gap="large")
 with col_int2:
     html('<p class="sub-title">Internal validation</p>')
@@ -1192,26 +1126,11 @@ with col_ext2:
 
 html('<hr class="divider-line">')
 
-# --- Overall metric comparison ---
-html('<h3 class="group-title" style="margin-top:0">Overall performance metric comparison</h3>')
-html(
-    """
-    <p class="section-intro" style="margin-bottom:1rem">This comparison is generated from <code>metrics_e01.csv</code>
-    and <code>metrics_e02.csv</code>. The app recognises common metric column names such as accuracy, precision,
-    recall, F1 and ROC-AUC.</p>
-    """
-)
-plot_metric_comparison(metrics1, metrics2)
-
-next_link("About the experiment", "#about")
-
 
 # ============================================================
-# 11. EXPERIMENT DESCRIPTION
+# 11. ABOUT THE EXPERIMENT
 # ============================================================
 
-html('<div id="about"></div>')
-html('<p class="input-label" style="margin-top:2.5rem">Section 3</p>')
 section_head("About the experiment")
 
 html(
@@ -1235,15 +1154,8 @@ html(
     <p class="section-intro" style="margin-top:1.5rem">For participant-level inference, the model processes 10 selected MRI
     slices and averages their predicted class probabilities to obtain a single participant-level prediction. The experiments
     compare accuracy, precision, recall, F1-score and ROC-AUC, where these metrics are available in the supplied result files.</p>
-    <h3 class="group-title">Interpretation</h3>
-    <p class="section-intro">Differences between the two directions indicate that model performance can depend on the source
-    and target datasets. Cross-dataset evaluation is useful for assessing generalization, but it neither updates the model
-    weights nor automatically improves accuracy. These results should be read as experimental findings, not as evidence of
-    clinical readiness.</p>
     """
 )
-
-next_link("", "#home", label="Back to top", up=True)
 
 
 # ============================================================
@@ -1253,17 +1165,9 @@ next_link("", "#home", label="Back to top", up=True)
 html(
     f"""
     <div class="site-footer">
-        <div class="footer-inner">
-            <div>
-                <b>Brain MRI-Based Cognitive Decline Prediction System</b><br>
-                <span>Academic Project · CNN-Based MRI Classification · OASIS-1 and OASIS-2</span>
-            </div>
-            <div class="footer-icons">
-                <a href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">{GITHUB_ICON}</a>
-            </div>
-        </div>
         <p class="disclaimer">This application is intended for academic demonstration only and is not a
         substitute for professional medical assessment or clinical diagnosis.</p>
+        <p class="copyright">© {datetime.now().year} {OWNER_NAME}. All rights reserved.</p>
     </div>
     """
 )
