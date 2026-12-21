@@ -70,7 +70,11 @@ st.set_page_config(
 PALETTE = {
     "paper": "#fbf9f5",       # page background (slightly lighter than before)
     "paper_alt": "#f3efe6",   # side panel
-    "band": "#e6decd",        # heading bar: a darker shade of the same warm tone
+    "band": "#e6decd",        # warm tone used by the footer and the project panel
+    "hero_from": "#1d3a73",   # heading bar: shades of blue
+    "hero_to": "#2c55a0",
+    "hero_title": "#ffffff",  # light text on the dark-blue bar
+    "hero_sub": "#d6e2f8",
     "ink": "#17150f",
     "text": "#2a2720",
     "muted": "#7b7569",
@@ -133,8 +137,11 @@ html { scroll-behavior: smooth; }
 [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer { display: none !important; }
 .block-container {
     max-width: none !important;
-    padding: 0 var(--pad) 2rem !important;
+    padding: 0 var(--pad) 0 !important;
+    transition: padding-left .3s ease;
 }
+/* when the project panel is open, the whole page moves over to make room for it */
+.stApp:has(details.panel[open]) .block-container { padding-left: calc(var(--pad) + var(--panel-w)) !important; }
 [data-testid="stVerticalBlock"] { gap: 0.6rem; }
 
 /* heading bar: only as tall as its text needs */
@@ -142,8 +149,8 @@ html { scroll-behavior: smooth; }
     position: relative;
     margin: 0 calc(-1 * var(--pad));
     padding: .9rem 10rem 1rem;
-    background: var(--band);
-    border-bottom: 1px solid var(--line);
+    background: linear-gradient(120deg, var(--hero-from), var(--hero-to));
+    border-bottom: 1px solid rgba(8, 20, 48, .35);
 }
 .hero-band .hero-title {
     margin: 0 auto !important;
@@ -154,7 +161,7 @@ html { scroll-behavior: smooth; }
     font-style: normal !important;
     line-height: 1.2 !important;
     letter-spacing: -.01em !important;
-    color: var(--ink) !important;
+    color: var(--hero-title) !important;
     text-align: center !important;
     white-space: nowrap;
 }
@@ -164,7 +171,7 @@ html { scroll-behavior: smooth; }
     max-width: 60rem;
     font-size: clamp(.95rem, 1.2vw, 1.1rem) !important;
     line-height: 1.5 !important;
-    color: var(--accent) !important;
+    color: var(--hero-sub) !important;
     text-align: center !important;
     text-wrap: balance;
 }
@@ -178,13 +185,15 @@ html { scroll-behavior: smooth; }
     max-width: 8.5rem;
     object-fit: cover;
     border-radius: 6px;
-    border: 1px solid var(--line);
-    box-shadow: 0 1px 4px rgba(70, 58, 34, .2);
+    border: 1px solid rgba(255, 255, 255, .45);
+    box-shadow: 0 1px 6px rgba(8, 20, 48, .35);
 }
 @media (max-width: 900px) {
     .hero-band { padding: .8rem 1rem .9rem 4.2rem; }
     .hero-band .hero-title { white-space: normal; font-size: 1.35rem !important; }
     .hero-band .hero-img { display: none; }
+    .stApp:has(details.panel[open]) .block-container { padding-left: var(--pad) !important; }
+    .panel-body { width: min(var(--panel-w), 88vw); box-shadow: 6px 0 22px rgba(70, 58, 34, .25); }
 }
 
 /* project panel: a native <details> drawer, opened by the icon in the heading bar */
@@ -214,14 +223,16 @@ html { scroll-behavior: smooth; }
     position: fixed;
     top: 0; left: 0; bottom: 0;
     z-index: 1000001;
-    width: min(22rem, 88vw);
+    width: var(--panel-w);
     padding: 4.4rem 1.25rem 1.5rem;
     overflow-y: auto;
     background: var(--band);
     border-right: 1px solid var(--line);
-    box-shadow: 6px 0 22px rgba(70, 58, 34, .18);
+    box-shadow: 2px 0 10px rgba(70, 58, 34, .12);
     text-align: left;
+    animation: panel-in .3s ease;
 }
+@keyframes panel-in { from { transform: translateX(-100%); } to { transform: none; } }
 .hero-band .panel-body a { color: var(--accent) !important; }
 .panel-chart { display: block; width: 100%; height: auto; margin-top: .4rem; }
 
@@ -383,9 +394,15 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 .data-table tbody tr:hover td { background: var(--hover); }
 
 /* footer */
-.site-footer { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center !important; }
+.site-footer {
+    margin: 1.75rem calc(-1 * var(--pad)) 0;
+    padding: 1.4rem 1.5rem 1.5rem;
+    background: var(--band);
+    border-top: 1px solid var(--line);
+    text-align: center !important;
+}
 .site-footer p { text-align: center !important; }
-.site-footer .disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: var(--muted); }
+.site-footer .disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: #4d473b; }
 .site-footer .copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--accent) !important; }
 
 @media (max-width: 900px) {
@@ -400,6 +417,9 @@ def build_style(p):
     root = f"""
     :root {{
         --paper: {p['paper']}; --paper-alt: {p['paper_alt']}; --band: {p['band']};
+        --hero-from: {p['hero_from']}; --hero-to: {p['hero_to']};
+        --hero-title: {p['hero_title']}; --hero-sub: {p['hero_sub']};
+        --panel-w: 20rem;
         --ink: {p['ink']}; --text: {p['text']}; --muted: {p['muted']}; --accent: {p['accent']};
         --panel: {p['panel']}; --link: {p['link']}; --line: {p['line']}; --hover: {p['hover']};
         --glow-a: {p['glow_a']}; --glow-b: {p['glow_b']};
@@ -493,11 +513,18 @@ def render_table(df, max_height="16rem"):
 
 
 def find_hero_image():
-    exact = APP_DIR / HERO_IMAGE_NAME
-    if exact.exists():
-        return exact
-    matches = sorted(APP_DIR.glob("Screenshot*164732*.*"))
-    return matches[0] if matches else None
+    """Look for the heading picture next to app.py (also in an 'images' or 'assets' sub-folder)."""
+    folders = [APP_DIR, APP_DIR / "images", APP_DIR / "assets", Path.cwd()]
+    stem = Path(HERO_IMAGE_NAME).stem
+    for folder in folders:
+        exact = folder / HERO_IMAGE_NAME
+        if exact.exists():
+            return exact
+        for pattern in (f"{stem}.*", "Screenshot*164732*.*", "brain_mri.*", "brain-mri.*", "hero.*"):
+            for match in sorted(folder.glob(pattern)):
+                if match.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+                    return match
+    return None
 
 
 @st.cache_data(show_spinner=False)
