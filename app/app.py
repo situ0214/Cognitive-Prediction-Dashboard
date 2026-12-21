@@ -145,6 +145,8 @@ html { scroll-behavior: smooth; }
 [data-testid="stVerticalBlock"] { gap: 0.6rem; }
 
 /* heading bar: only as tall as its text needs */
+/* the wrapper (not a spacer element) carries the breathing room below the bar */
+.hero-wrap { padding-bottom: 2.4rem; }
 .hero-band {
     position: relative;
     margin: 0 calc(-1 * var(--pad));
@@ -189,12 +191,27 @@ html { scroll-behavior: smooth; }
     box-shadow: 0 1px 6px rgba(8, 20, 48, .35);
 }
 @media (max-width: 900px) {
-    .hero-band { padding: .8rem 1rem .9rem 4.2rem; }
+    .hero-wrap { padding-bottom: 1.6rem; }
+    .hero-band { padding: .8rem 4.2rem .9rem 4.2rem; }
     .hero-band .hero-title { white-space: normal; font-size: 1.35rem !important; }
     .hero-band .hero-img { display: none; }
     .stApp:has(details.panel[open]) .block-container { padding-left: var(--pad) !important; }
     .panel-body { width: min(var(--panel-w), 88vw); box-shadow: 6px 0 22px rgba(70, 58, 34, .25); }
 }
+
+/* GitHub logo at the right end of the heading bar */
+.hero-band .hero-github {
+    position: absolute;
+    top: .85rem;
+    right: 1.1rem;
+    width: 2.6rem; height: 2.6rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .45);
+    background: rgba(255, 255, 255, .12) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'><path d='M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z'/></svg>") center / 1.45rem no-repeat;
+    text-decoration: none !important;
+    transition: background-color .2s ease, transform .2s ease;
+}
+.hero-band .hero-github:hover { background-color: rgba(255, 255, 255, .28); transform: scale(1.06); }
 
 /* project panel: a native <details> drawer, opened by the icon in the heading bar */
 .panel > summary {
@@ -1044,6 +1061,7 @@ metrics2 = load_csv(CSV_FILES["Metrics – Experiment 2"])
 
 html(
     f"""
+    <div class="hero-wrap">
     <div class="hero-band">
         <details class="panel">
             <summary title="Project panel" aria-label="Open or close the project panel"></summary>
@@ -1066,13 +1084,14 @@ html(
                 {metric_panel_content(metrics1, metrics2)}
             </div>
         </details>
+        <a class="hero-github" href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer" title="Project repository on GitHub" aria-label="Project repository on GitHub"></a>
         {hero_image_html()}
         <h1 class="hero-title">Brain MRI-Based Cognitive Decline Prediction System</h1>
         <p class="hero-sub">A CNN-based academic project exploring cognitive impairment classification and cross-dataset generalization.</p>
     </div>
+    </div>
     """
 )
-st.markdown('<div style="height:1.1rem"></div>', unsafe_allow_html=True)
 
 
 # ============================================================
