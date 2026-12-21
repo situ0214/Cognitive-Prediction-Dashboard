@@ -1,3 +1,5 @@
+import base64
+import io
 from datetime import datetime
 from pathlib import Path
 import logging
@@ -45,6 +47,9 @@ OASIS1_URL = "https://sites.wustl.edu/oasisbrains/home/oasis-1/"
 OASIS2_URL = "https://sites.wustl.edu/oasisbrains/home/oasis-2/"
 
 OWNER_NAME = "Situ Kumar"
+
+# Brain MRI picture shown at the left of the heading. Keep this file in the same folder as app.py.
+HERO_IMAGE_NAME = "Screenshot 2026-12-13 164732.png"
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -130,64 +135,95 @@ html { scroll-behavior: smooth; }
     max-width: none !important;
     padding: 0 var(--pad) 2rem !important;
 }
-[data-testid="stVerticalBlock"] { gap: 0.75rem; }
+[data-testid="stVerticalBlock"] { gap: 0.6rem; }
 
-/* heading bar: only as tall and wide as its text needs */
+/* heading bar: only as tall as its text needs */
 .hero-band {
+    position: relative;
     margin: 0 calc(-1 * var(--pad));
-    padding: .95rem 4.5rem 1.05rem;
+    padding: .9rem 10rem 1rem;
     background: var(--band);
     border-bottom: 1px solid var(--line);
-    text-align: center !important;
 }
-.hero-band * { text-align: center !important; }
 .hero-band .hero-title {
     margin: 0 auto !important;
     padding: 0 !important;
-    font-family: var(--name-font) !important;
-    font-size: clamp(1.2rem, 2.3vw, 2.2rem) !important;
-    font-weight: 400 !important;
+    font-family: "EB Garamond", "Footlight MT", Georgia, serif !important;
+    font-size: clamp(1.3rem, 2.5vw, 2.5rem) !important;
+    font-weight: 700 !important;
     font-style: normal !important;
     line-height: 1.2 !important;
     letter-spacing: -.01em !important;
     color: var(--ink) !important;
+    text-align: center !important;
     white-space: nowrap;
 }
 .hero-band .hero-sub {
     margin: .3rem auto 0 !important;
     padding: 0 !important;
     max-width: 60rem;
-    font-size: clamp(.95rem, 1.25vw, 1.12rem) !important;
+    font-size: clamp(.95rem, 1.2vw, 1.1rem) !important;
     line-height: 1.5 !important;
     color: var(--accent) !important;
+    text-align: center !important;
     text-wrap: balance;
 }
-@media (max-width: 720px) {
-    .hero-band { padding-left: 3.6rem; padding-right: 1rem; }
-    .hero-band .hero-title { white-space: normal; font-size: 1.3rem !important; }
+.hero-band .hero-img {
+    position: absolute;
+    left: 4.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 4.6rem;
+    width: auto;
+    max-width: 8.5rem;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 4px rgba(70, 58, 34, .2);
+}
+@media (max-width: 900px) {
+    .hero-band { padding: .8rem 1rem .9rem 4.2rem; }
+    .hero-band .hero-title { white-space: normal; font-size: 1.35rem !important; }
+    .hero-band .hero-img { display: none; }
 }
 
-/* logo button that opens the left panel (replaces Streamlit's small arrow) */
-[data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {
-    position: fixed !important;
-    top: .9rem;
+/* project panel: a native <details> drawer, opened by the icon in the heading bar */
+.panel > summary {
+    position: absolute;
+    top: .85rem;
     left: 1.1rem;
-    z-index: 1000000;
-    pointer-events: auto;
-}
-[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] button {
+    z-index: 1000002;
     width: 2.6rem; height: 2.6rem;
     border-radius: 50%;
     border: 1px solid var(--line);
-    background: var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232d4b85' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5C9.5 3.5 6 4.5 5.5 7.5C3.5 8 3 11 4.5 12.5C3.5 14.5 5 17 7 17C7.5 19 10.5 19.5 12 18Z'/><path d='M12 5C14.5 3.5 18 4.5 18.5 7.5C20.5 8 21 11 19.5 12.5C20.5 14.5 19 17 17 17C16.5 19 13.5 19.5 12 18Z'/><path d='M12 5V18'/></svg>") center / 1.55rem no-repeat !important;
-    box-shadow: 0 1px 4px rgba(70, 58, 34, .18);
+    list-style: none;
+    cursor: pointer;
+    background: var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232d4b85' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5C9.5 3.5 6 4.5 5.5 7.5C3.5 8 3 11 4.5 12.5C3.5 14.5 5 17 7 17C7.5 19 10.5 19.5 12 18Z'/><path d='M12 5C14.5 3.5 18 4.5 18.5 7.5C20.5 8 21 11 19.5 12.5C20.5 14.5 19 17 17 17C16.5 19 13.5 19.5 12 18Z'/><path d='M12 5V18'/></svg>") center / 1.55rem no-repeat;
+    box-shadow: 0 1px 4px rgba(70, 58, 34, .22);
     transition: transform .2s ease, box-shadow .2s ease;
 }
-[data-testid="stExpandSidebarButton"]:hover, [data-testid="collapsedControl"] button:hover {
-    transform: scale(1.06);
-    box-shadow: 0 2px 8px rgba(70, 58, 34, .28);
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::marker { content: ""; }
+.panel > summary:hover { transform: scale(1.06); box-shadow: 0 2px 8px rgba(70, 58, 34, .3); }
+.panel[open] > summary {
+    position: fixed;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232d4b85' stroke-width='1.8' stroke-linecap='round'><path d='M7 7L17 17M17 7L7 17'/></svg>");
+    background-size: 1.05rem;
 }
-[data-testid="stExpandSidebarButton"] > *, [data-testid="collapsedControl"] button > * { display: none !important; }
+.panel-body {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 1000001;
+    width: min(22rem, 88vw);
+    padding: 4.4rem 1.25rem 1.5rem;
+    overflow-y: auto;
+    background: var(--band);
+    border-right: 1px solid var(--line);
+    box-shadow: 6px 0 22px rgba(70, 58, 34, .18);
+    text-align: left;
+}
+.hero-band .panel-body a { color: var(--accent) !important; }
+.panel-chart { display: block; width: 100%; height: auto; margin-top: .4rem; }
 
 /* side panel */
 [data-testid="stSidebar"] {
@@ -229,22 +265,22 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 
 /* rules */
 [data-testid="stMarkdownContainer"] hr { border: 0; border-top: 1px solid var(--line); margin: 1.25rem 0; }
-.divider-line { height: 1px; margin: 2.25rem 0; border: 0; background: var(--line); }
+.divider-line { height: 1px; margin: 1.5rem 0; border: 0; background: var(--line); }
 
 /* headings: one consistent scale */
-.section-head { margin: 0 0 1.25rem; }
+.section-head { margin: 0 0 1rem; }
 .section-head h2 {
     margin: 0 !important;
     padding: 0 !important;
     font-family: var(--name-font) !important;
-    font-size: clamp(1.8rem, 3vw, 2.3rem) !important;
+    font-size: clamp(1.55rem, 2.4vw, 1.95rem) !important;
     font-weight: 400 !important;
     line-height: 1.1 !important;
     letter-spacing: -.015em;
     color: var(--ink);
 }
 .section-head::after { content: ""; display: block; width: 3rem; height: 2px; margin-top: .9rem; background: var(--accent); }
-.group-title { margin: 2rem 0 .9rem; padding: 0 !important; font-size: 1.4rem !important; font-weight: 400 !important; line-height: 1.2 !important; letter-spacing: -.005em; color: var(--ink); }
+.group-title { margin: 1.4rem 0 .8rem; padding: 0 !important; font-size: 1.4rem !important; font-weight: 400 !important; line-height: 1.2 !important; letter-spacing: -.005em; color: var(--ink); }
 .sub-title { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 400; line-height: 1.35; color: var(--ink); }
 .col-head { min-height: 3.1rem; font-size: 1rem; line-height: 1.3; }
 .row-label { margin: 1.25rem 0 .6rem; font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
@@ -264,16 +300,6 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 .aside { padding-left: 1.5rem; border-left: 1px solid var(--line); }
 .aside p { margin: 0 0 1rem; font-size: 1rem; line-height: 1.75; letter-spacing: .01em; text-align: justify; hyphens: auto; }
 .aside b { font-weight: 600; color: var(--ink); }
-.note {
-    margin-top: 1.25rem;
-    padding: .85rem 1rem;
-    border-left: 2px solid var(--accent);
-    background: linear-gradient(90deg, var(--hover), transparent 90%);
-    font-size: .95rem;
-    line-height: 1.65;
-    color: var(--text);
-}
-.note b { color: var(--ink); font-weight: 600; }
 
 /* entries (ruled list, as on the portfolio) */
 .entry { padding: 1.25rem 0 1.4rem; border-top: 1px solid var(--line); transition: background .35s ease; }
@@ -357,7 +383,7 @@ button[data-baseweb="tab"][aria-selected="true"] p, button[data-baseweb="tab"]:h
 .data-table tbody tr:hover td { background: var(--hover); }
 
 /* footer */
-.site-footer { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center !important; }
+.site-footer { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); text-align: center !important; }
 .site-footer p { text-align: center !important; }
 .site-footer .disclaimer { max-width: 52rem; margin: 0 auto; font-size: .88rem; line-height: 1.65; color: var(--muted); }
 .site-footer .copyright { margin: .9rem 0 0; font-size: .92rem; letter-spacing: .02em; color: var(--accent) !important; }
@@ -386,7 +412,7 @@ def build_style(p):
     """
     font_import = (
         "@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:"
-        "ital,wght@0,400;0,500;0,600;1,400&display=swap');"
+        "ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');"
     )
     return f"<style>{font_import}{root}{STYLE_STATIC}</style>"
 
@@ -450,7 +476,7 @@ def show_fig(fig):
     plt.close(fig)
 
 
-def render_table(df, max_height="16rem"):
+def table_html(df, max_height="16rem"):
     table = df.to_html(
         index=False,
         classes="data-table",
@@ -459,10 +485,39 @@ def render_table(df, max_height="16rem"):
         float_format=lambda v: f"{v:.4f}",
     )
     table = "".join(line.strip() for line in table.splitlines())
-    st.markdown(
-        f'<div class="table-wrap" style="max-height:{max_height}">{table}</div>',
-        unsafe_allow_html=True,
-    )
+    return f'<div class="table-wrap" style="max-height:{max_height}">{table}</div>'
+
+
+def render_table(df, max_height="16rem"):
+    st.markdown(table_html(df, max_height), unsafe_allow_html=True)
+
+
+def find_hero_image():
+    exact = APP_DIR / HERO_IMAGE_NAME
+    if exact.exists():
+        return exact
+    matches = sorted(APP_DIR.glob("Screenshot*164732*.*"))
+    return matches[0] if matches else None
+
+
+@st.cache_data(show_spinner=False)
+def encode_image(path_string, modified_time):
+    image = Image.open(path_string).convert("RGB")
+    image.thumbnail((420, 420))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=True)
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def hero_image_html():
+    path = find_hero_image()
+    if path is None:
+        return ""
+    try:
+        encoded = encode_image(str(path), path.stat().st_mtime)
+    except Exception:
+        return ""
+    return f'<img class="hero-img" alt="Brain MRI" src="data:image/png;base64,{encoded}">'
 
 
 def section_head(title):
@@ -782,10 +837,11 @@ def plot_training_history(df, experiment_name):
     show_fig(fig)
 
 
-def plot_metric_comparison(df1, df2):
+@st.cache_data(show_spinner=False)
+def metric_panel_content(df1, df2):
+    """HTML for the overall metric comparison shown in the project panel."""
     if df1 is None and df2 is None:
-        st.info("The metrics CSV files were not found.")
-        return
+        return '<p class="side-text">The metrics CSV files were not found.</p>'
 
     metric_names = ["accuracy", "precision", "recall", "f1", "roc_auc"]
     records = []
@@ -820,14 +876,11 @@ def plot_metric_comparison(df1, df2):
                         })
 
     if not records:
-        st.info("The metrics files do not have recognisable metric columns. Their contents are shown below.")
-        if df1 is not None:
-            html('<p class="sub-title">Experiment 1</p>')
-            render_table(df1, max_height="10rem")
-        if df2 is not None:
-            html('<p class="sub-title">Experiment 2</p>')
-            render_table(df2, max_height="10rem")
-        return
+        parts = ['<p class="side-text">The metrics files do not have recognisable metric columns. Their contents are shown below.</p>']
+        for label, frame in (("Experiment 1", df1), ("Experiment 2", df2)):
+            if frame is not None:
+                parts.append(f'<p class="sub-title">{label}</p>' + table_html(frame, "10rem"))
+        return "".join(parts)
 
     plot_df = pd.DataFrame(records)
     pivot = plot_df.pivot_table(index="Metric", columns="Experiment", values="Value", aggfunc="first")
@@ -841,7 +894,11 @@ def plot_metric_comparison(df1, df2):
     ax.legend(title="", loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
     fig.tight_layout()
-    show_fig(fig)
+    buffer = io.BytesIO()
+    fig.savefig(buffer, format="png", dpi=200, bbox_inches="tight", transparent=True)
+    plt.close(fig)
+    encoded = base64.b64encode(buffer.getvalue()).decode()
+    return f'<img class="panel-chart" alt="Overall performance metric comparison" src="data:image/png;base64,{encoded}">'
 
 
 def plot_validation_results(df, title):
@@ -922,53 +979,46 @@ def plot_probabilities(probability_df):
 
 
 # ============================================================
-# 7. SIDE PANEL (collapsible): links and overall metric comparison
+# 7. HEADING BAR WITH PROJECT PANEL
+# The icon at the left of the heading opens a drawer holding the links and the
+# overall metric comparison. It is plain HTML (<details>), so it does not depend
+# on Streamlit's own sidebar button.
 # ============================================================
 
-with st.sidebar:
-    html('<p class="side-brand">Project Panel</p>')
-    st.markdown("---")
-
-    html(
-        f"""
-        <p class="side-h">Project repository</p>
-        <ul class="side-list">
-            <li><a href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></li>
-        </ul>
-        <p class="side-h">Datasets</p>
-        <ul class="side-list">
-            <li><a href="{OASIS1_URL}" target="_blank" rel="noopener noreferrer">OASIS-1 ↗</a></li>
-            <li><a href="{OASIS2_URL}" target="_blank" rel="noopener noreferrer">OASIS-2 ↗</a></li>
-        </ul>
-        """
-    )
-
-    st.markdown("---")
-    html('<p class="side-h">Overall performance metric comparison</p>')
-    html(
-        """
-        <p class="side-text">Grouped bars compare accuracy, precision, recall, F1-score and ROC-AUC
-        (score on the vertical axis) between Experiment 1 and Experiment 2.</p>
-        """
-    )
-    metrics1 = load_csv(CSV_FILES["Metrics – Experiment 1"])
-    metrics2 = load_csv(CSV_FILES["Metrics – Experiment 2"])
-    plot_metric_comparison(metrics1, metrics2)
-
-
-# ============================================================
-# 8. HEADING BAR
-# ============================================================
+metrics1 = load_csv(CSV_FILES["Metrics – Experiment 1"])
+metrics2 = load_csv(CSV_FILES["Metrics – Experiment 2"])
 
 html(
-    """
+    f"""
     <div class="hero-band">
+        <details class="panel">
+            <summary title="Project panel" aria-label="Open or close the project panel"></summary>
+            <div class="panel-body">
+                <p class="side-brand">Project Panel</p>
+                <hr class="divider-line" style="margin:.8rem 0 1rem">
+                <p class="side-h">Project repository</p>
+                <ul class="side-list">
+                    <li><a href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer">GitHub repository ↗</a></li>
+                </ul>
+                <p class="side-h">Datasets</p>
+                <ul class="side-list">
+                    <li><a href="{OASIS1_URL}" target="_blank" rel="noopener noreferrer">OASIS-1 ↗</a></li>
+                    <li><a href="{OASIS2_URL}" target="_blank" rel="noopener noreferrer">OASIS-2 ↗</a></li>
+                </ul>
+                <hr class="divider-line" style="margin:1rem 0">
+                <p class="side-h">Overall performance metric comparison</p>
+                <p class="side-text">Grouped bars compare accuracy, precision, recall, F1-score and ROC-AUC
+                (score on the vertical axis) between Experiment 1 and Experiment 2.</p>
+                {metric_panel_content(metrics1, metrics2)}
+            </div>
+        </details>
+        {hero_image_html()}
         <h1 class="hero-title">Brain MRI-Based Cognitive Decline Prediction System</h1>
         <p class="hero-sub">A CNN-based academic project exploring cognitive impairment classification and cross-dataset generalization.</p>
     </div>
     """
 )
-st.markdown('<div style="height:1.5rem"></div>', unsafe_allow_html=True)
+st.markdown('<div style="height:.4rem"></div>', unsafe_allow_html=True)
 
 
 # ============================================================
@@ -981,7 +1031,7 @@ with aside_col:
     html(
         """
         <div class="aside">
-            <h3 class="group-title" style="margin-top:.4rem">Understanding cognitive decline</h3>
+            <h3 class="group-title" style="margin-top:0">Understanding cognitive decline</h3>
             <p>Cognitive decline refers to a reduction in abilities such as memory, thinking, reasoning and everyday
             cognitive functioning. In this project, cognitive status is represented using the Clinical Dementia Rating
             (CDR): <b>CDR = 0</b> is treated as the cognitively normal category, while <b>CDR ≥ 0.5</b> is treated as
@@ -989,8 +1039,6 @@ with aside_col:
             <p>This dashboard uses a trained Convolutional Neural Network (CNN) to analyse structural brain MRI slices
             and estimate the participant-level category. It also presents the statistical results of two reciprocal
             experiments conducted on OASIS-1 and OASIS-2.</p>
-            <div class="note"><b>Important:</b> this is an academic model demonstration. A CDR-positive prediction is not
-            a diagnosis of Alzheimer's disease or any other medical condition.</div>
         </div>
         """
     )
