@@ -374,11 +374,16 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
 .exp-note { margin: .8rem 0 0; font-size: .93rem; line-height: 1.6; color: var(--muted); }
 @media (max-width: 700px) { .exp-grid { grid-template-columns: 1fr; } }
 
-/* phones: keep two plots per row (training: 2 x 1, validation: 2 x 2) */
+/* phones: training = one experiment per line (its accuracy and loss curves side by side);
+   validation = two plots per line (2 x 2) */
 @media (max-width: 640px) {
-    .st-key-training_row [data-testid="stHorizontalBlock"],
+    .st-key-training_row [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 1rem !important; }
+    .st-key-training_row [data-testid="stColumn"], .st-key-training_row [data-testid="column"] {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+    }
     .st-key-validation_row [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: .5rem !important; }
-    .st-key-training_row [data-testid="stColumn"], .st-key-training_row [data-testid="column"],
     .st-key-validation_row [data-testid="stColumn"], .st-key-validation_row [data-testid="column"] {
         flex: 0 0 calc(50% - .25rem) !important;
         width: calc(50% - .25rem) !important;
@@ -896,7 +901,7 @@ def plot_training_history(df, experiment_name):
         render_table(df)
         return
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.3))
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 3.0))
 
     for col in acc_cols:
         values = pd.to_numeric(df[col], errors="coerce")
@@ -919,6 +924,11 @@ def plot_training_history(df, experiment_name):
     axes[1].grid(alpha=0.45)
     if loss_cols:
         axes[1].legend()
+
+    for ax in axes:
+        ax.tick_params(labelsize=8)
+        ax.xaxis.label.set_size(9)
+        ax.yaxis.label.set_size(9)
 
     fig.tight_layout()
     show_fig(fig)
