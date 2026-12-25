@@ -618,118 +618,43 @@ def section_head(title):
 
 # ============================================================
 # 4. MODEL ARCHITECTURE
-# The checkpoint may come from either of two layouts:
-#   (a) named layers: conv1 / conv2 / conv3 / fc1 / fc2
-#   (b) nn.Sequential blocks: features.N / classifier.N
-# Layout (b) is rebuilt automatically from the tensor shapes stored in the
-# checkpoint, so the architecture always matches the saved weights.
+# Identical to the AlzheimerCNN class used for training in experimental_setup.ipynb.
 # ============================================================
 
-class CNNModel(nn.Module):
-    """Layout (a): named layers."""
+class AlzheimerCNN(nn.Module):
 
-    def __init__(self):
+    def __init__(self, num_classes=2):
         super().__init__()
-        self.conv1 = nn.Conv2d(1, 16, kernel_size=3, padding=1)
-        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, padding=1)
-        self.conv3 = nn.Conv2d(32, 64, kernel_size=3, padding=1)
-        self.pool = nn.MaxPool2d(2, 2)
-        self.adaptive_pool = nn.AdaptiveAvgPool2d((7, 7))
-        self.fc1 = nn.Linear(64 * 7 * 7, 128)
-        self.dropout = nn.Dropout(0.4)
-        self.fc2 = nn.Linear(128, 2)
 
-    def forward(self, x):
-        x = self.pool(F.relu(self.conv1(x)))
-        x = self.pool(F.relu(self.conv2(x)))
-        x = self.pool(F.relu(self.conv3(x)))
-        x = self.adaptive_pool(x)
-        x = torch.flatten(x, start_dim=1)
-        x = F.relu(self.fc1(x))
-        x = self.dropout(x)
-        return self.fc2(x)
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 16, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
 
+            nn.Conv2d(16, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
 
-def infer_sequential_layout(shapes):
-    """Read layer sizes for layout (b) from a {key: shape} mapping."""
-    conv_ids = sorted(
-        {int(k.split(".")[1]) for k, s in shapes.items()
-         if k.startswith("features.") and k.endswith(".weight") and len(s) == 4}
-    )
-    fc_ids = sorted(
-        {int(k.split(".")[1]) for k, s in shapes.items()
-         if k.startswith("classifier.") and k.endswith(".weight") and len(s) == 2}
-    )
-    if not conv_ids or not fc_ids:
-        raise ValueError("The checkpoint has no convolutional or fully connected layers that can be recognised.")
-
-    convs = [tuple(shapes[f"features.{i}.weight"]) for i in conv_ids]   # (out, in, kh, kw)
-    fcs = [tuple(shapes[f"classifier.{i}.weight"]) for i in fc_ids]     # (out, in)
-
-    last_channels = convs[-1][0]
-    flat_size = fcs[0][1]
-    side = int(round((flat_size / last_channels) ** 0.5))
-    if flat_size % last_channels or side * side * last_channels != flat_size:
-        raise ValueError(
-            f"The first fully connected layer expects {flat_size} inputs, which does not "
-            f"correspond to a square feature map with {last_channels} channels."
+            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
         )
-    return conv_ids, fc_ids, convs, fcs, side
 
+        self.pool = nn.AdaptiveAvgPool2d((7, 7))
 
-class SequentialCNN(nn.Module):
-    """Layout (b): a Conv-ReLU-MaxPool feature extractor followed by a classifier."""
-
-    def __init__(self, convs, fcs, side, input_size=224):
-        super().__init__()
-        layers = []
-        self.conv_positions = []
-        size = input_size
-        for n, (out_c, in_c, kh, _kw) in enumerate(convs):
-            self.conv_positions.append(len(layers))
-            layers.append(nn.Conv2d(in_c, out_c, kernel_size=kh, padding=kh // 2))
-            layers.append(nn.ReLU())
-            if n < len(convs) - 1:
-                layers.append(nn.MaxPool2d(2))
-                size //= 2
-        # Bring the final feature map to the size the classifier was trained on.
-        if size // 2 >= side:
-            layers.append(nn.MaxPool2d(2))
-            size //= 2
-        if size != side:
-            layers.append(nn.AdaptiveAvgPool2d((side, side)))
-        self.features = nn.Sequential(*layers)
-
-        head = [nn.Flatten()]
-        self.fc_positions = []
-        for n, (out_f, in_f) in enumerate(fcs):
-            self.fc_positions.append(len(head))
-            head.append(nn.Linear(in_f, out_f))
-            if n < len(fcs) - 1:
-                head.append(nn.ReLU())
-                head.append(nn.Dropout(0.4))
-        self.classifier = nn.Sequential(*head)
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(64 * 7 * 7, 128),
+            nn.ReLU(),
+            nn.Dropout(0.4),
+            nn.Linear(128, num_classes),
+        )
 
     def forward(self, x):
-        return self.classifier(self.features(x))
-
-
-def remap_sequential_state(model, state, conv_ids, fc_ids):
-    """Rename checkpoint keys to this model's module positions, refusing to drop any weights."""
-    remapped, used = {}, set()
-    for block, positions, ids in (
-        ("features", model.conv_positions, conv_ids),
-        ("classifier", model.fc_positions, fc_ids),
-    ):
-        for position, old_id in zip(positions, ids):
-            for kind in ("weight", "bias"):
-                old_key = f"{block}.{old_id}.{kind}"
-                remapped[f"{block}.{position}.{kind}"] = state[old_key]
-                used.add(old_key)
-    leftover = [k for k in state if k not in used]
-    if leftover:
-        raise ValueError(f"The checkpoint contains layers this app cannot rebuild: {leftover}")
-    return remapped
+        x = self.features(x)
+        x = self.pool(x)
+        x = self.classifier(x)
+        return x
 
 
 @st.cache_resource(show_spinner="Loading the trained CNN model...")
@@ -760,26 +685,10 @@ def load_model(model_path_string):
         raise ValueError("The checkpoint does not contain a recognised state dictionary.")
 
     # Remove a possible DataParallel prefix.
-    cleaned_state = {}
-    for key, value in state_dict.items():
-        cleaned_state[key.replace("module.", "", 1)] = value
+    cleaned_state = {key.replace("module.", "", 1): value for key, value in state_dict.items()}
 
-    if "conv1.weight" in cleaned_state:
-        model = CNNModel().to(DEVICE)
-        model.load_state_dict(cleaned_state, strict=True)
-    elif "features.0.weight" in cleaned_state and any(k.startswith("classifier.") for k in cleaned_state):
-        shapes = {k: tuple(v.shape) for k, v in cleaned_state.items()}
-        conv_ids, fc_ids, convs, fcs, side = infer_sequential_layout(shapes)
-        model = SequentialCNN(convs, fcs, side).to(DEVICE)
-        model.load_state_dict(
-            remap_sequential_state(model, cleaned_state, conv_ids, fc_ids), strict=True
-        )
-    else:
-        raise ValueError(
-            "The checkpoint layout is not recognised. Layer names found: "
-            + ", ".join(list(cleaned_state)[:8])
-        )
-
+    model = AlzheimerCNN().to(DEVICE)
+    model.load_state_dict(cleaned_state, strict=True)
     model.eval()
     return model
 
@@ -811,17 +720,39 @@ def find_column(df, terms):
 
 
 def image_to_tensor(image):
-    """Convert one uploaded image to a single-channel 224x224 tensor."""
-    image = image.convert("L")
-    image = image.resize((224, 224), Image.Resampling.BILINEAR)
-    array = np.asarray(image, dtype=np.float32) / 255.0
-    return torch.from_numpy(array).unsqueeze(0)
+    """Prepare one picture exactly like the training slices in the notebook:
+    grayscale -> per-slice min-max scaling to [0, 1] -> bilinear resize to 224 x 224
+    with torch (align_corners=False). No mean/std normalisation is used in training."""
+    array = np.asarray(image.convert("L"), dtype=np.float32)
+    low, high = float(array.min()), float(array.max())
+    if high == low:
+        raise ValueError("The image is a single flat colour, so it cannot be an MRI slice.")
+    array = (array - low) / (high - low)
+
+    tensor = torch.from_numpy(array).unsqueeze(0).unsqueeze(0)
+    tensor = F.interpolate(tensor, size=(224, 224), mode="bilinear", align_corners=False)
+    return tensor.squeeze(0)
 
 
 def load_image_upload(uploaded_file):
     """One JPG/JPEG slice -> tensor of shape [1, 1, 224, 224]."""
     image = Image.open(uploaded_file)
     return image_to_tensor(image).unsqueeze(0)
+
+
+def background_warning(slice_tensor):
+    """Training slices have a black background; warn when an uploaded picture does not."""
+    image = slice_tensor[0, 0]
+    edge = torch.cat([
+        image[:8].flatten(), image[-8:].flatten(),
+        image[:, :8].flatten(), image[:, -8:].flatten(),
+    ])
+    if float(edge.mean()) > 0.5:
+        return (
+            "This picture has a bright background or border. The model was trained on slices with a black "
+            "background, so the result may be unreliable. Please upload the slice without borders, labels or text."
+        )
+    return None
 
 
 def load_pt_upload(uploaded_file):
@@ -857,6 +788,13 @@ def load_pt_upload(uploaded_file):
 
     if not torch.isfinite(data).all():
         raise ValueError("The tensor contains NaN or infinite values.")
+
+    # The training slices were min-max scaled to [0, 1]; anything else was prepared differently.
+    if float(data.min()) < -1e-3 or float(data.max()) > 1 + 1e-3:
+        raise ValueError(
+            f"Tensor values range from {float(data.min()):.3f} to {float(data.max()):.3f}, but the model "
+            "expects slices scaled to 0-1 (per-slice min-max scaling, as in the training data)."
+        )
 
     # Do not automatically rescale .pt data: it should use the same preprocessing as training.
     return data
@@ -1129,6 +1067,7 @@ with aside_col:
 uploaded_image = None
 uploaded_pt = None
 prediction = None
+image_note = None
 
 with main_col, keyed_container("predict_box", border_fallback=True):
     section_head("MRI input and prediction")
@@ -1149,6 +1088,10 @@ with main_col, keyed_container("predict_box", border_fallback=True):
             type=["jpg", "jpeg"],
             accept_multiple_files=False,
             help="Choose a single MRI slice in JPG/JPEG format.",
+        )
+        st.caption(
+            "Use one unedited slice with a black background, no borders, labels or text, "
+            "in the same orientation as the training images."
         )
         if uploaded_image is not None:
             st.caption(f"Selected file: {uploaded_image.name}")
@@ -1175,11 +1118,15 @@ with main_col, keyed_container("predict_box", border_fallback=True):
                     st.error("Please upload a JPG/JPEG image before running prediction.")
                 else:
                     slice_tensor = load_image_upload(uploaded_image)
+                    image_note = background_warning(slice_tensor)
             else:
                 if uploaded_pt is None:
                     st.error("Please upload a .pt tensor before running prediction.")
                 else:
                     slice_tensor = load_pt_upload(uploaded_pt)
+
+            if image_note:
+                st.warning(image_note)
 
             if slice_tensor is not None:
                 model = load_model(str(MODEL_PATH))
