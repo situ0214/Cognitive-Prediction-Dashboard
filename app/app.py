@@ -328,6 +328,8 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
     background: var(--hover); color: var(--ink);
 }
 .field-label { margin: .6rem 0 .35rem; font-size: .72rem; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.scenario { margin: .25rem 0 .9rem; padding: .7rem .9rem; border-left: 2px solid var(--accent); background: linear-gradient(90deg, var(--hover), transparent 90%); font-size: .9rem; line-height: 1.65; color: var(--text); text-align: justify; hyphens: auto; }
+.scenario b { font-weight: 600; color: var(--ink); }
 .caption { margin: .6rem 0 0; max-width: 52rem; font-size: .92rem; line-height: 1.6; color: var(--muted); }
 
 /* explanation panel (right) */
@@ -390,6 +392,10 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
         min-width: calc(50% - .25rem) !important;
     }
     .st-key-predict_box { padding: 1rem 1rem 1.1rem; }
+    .st-key-preview_grid [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: .35rem !important; }
+    .st-key-preview_grid [data-testid="stColumn"], .st-key-preview_grid [data-testid="column"] {
+        flex: 1 1 0 !important; width: auto !important; min-width: 0 !important;
+    }
 }
 
 /* inputs */
@@ -734,23 +740,38 @@ def image_to_tensor(image):
     return tensor.squeeze(0)
 
 
-def load_image_upload(uploaded_file):
-    """One JPG/JPEG slice -> tensor of shape [1, 1, 224, 224]."""
-    image = Image.open(uploaded_file)
-    return image_to_tensor(image).unsqueeze(0)
+MAX_SLICES = 10  # the model was trained with 10 slices per participant
+
+
+def load_image_uploads(uploaded_files):
+    """1 to 10 JPG/JPEG/PNG slices -> tensor of shape [N, 1, 224, 224]."""
+    if not uploaded_files:
+        raise ValueError("No images were uploaded.")
+    if len(uploaded_files) > MAX_SLICES:
+        raise ValueError(f"Please upload at most {MAX_SLICES} images. You selected {len(uploaded_files)}.")
+
+    tensors = []
+    for file in uploaded_files:
+        file.seek(0)
+        tensors.append(image_to_tensor(Image.open(file)))
+    return torch.stack(tensors, dim=0)
 
 
 def background_warning(slice_tensor):
-    """Training slices have a black background; warn when an uploaded picture does not."""
-    image = slice_tensor[0, 0]
-    edge = torch.cat([
-        image[:8].flatten(), image[-8:].flatten(),
-        image[:, :8].flatten(), image[:, -8:].flatten(),
-    ])
-    if float(edge.mean()) > 0.5:
+    """Training slices have a black background; warn when uploaded pictures do not."""
+    bright = 0
+    for image in slice_tensor[:, 0]:
+        edge = torch.cat([
+            image[:8].flatten(), image[-8:].flatten(),
+            image[:, :8].flatten(), image[:, -8:].flatten(),
+        ])
+        if float(edge.mean()) > 0.5:
+            bright += 1
+    if bright:
         return (
-            "This picture has a bright background or border. The model was trained on slices with a black "
-            "background, so the result may be unreliable. Please upload the slice without borders, labels or text."
+            f"{bright} of the {slice_tensor.shape[0]} uploaded image(s) have a bright background or border. "
+            "The model was trained on slices with a black background, so the result may be unreliable. "
+            "Please upload the slices without borders, labels or text."
         )
     return None
 
@@ -1064,7 +1085,7 @@ with aside_col:
         """
     )
 
-uploaded_image = None
+uploaded_images = None
 uploaded_pt = None
 prediction = None
 image_note = None
@@ -1073,30 +1094,47 @@ with main_col, keyed_container("predict_box", border_fallback=True):
     section_head("MRI input and prediction")
     html(
         """
-        <p class="lead">Upload a single JPG/JPEG MRI slice, or one <code>.pt</code> tensor containing the 10 slices of
-        one participant, with shape <code>[10, 1, 224, 224]</code>. Please do not upload slices from different
-        participants or the complete dataset tensor.</p>
+        <p class="lead">Upload <b>1 to 10 MRI slices</b> of one participant (JPG, JPEG or PNG), or one
+        <code>.pt</code> tensor containing the 10 slices of one participant, with shape
+        <code>[10, 1, 224, 224]</code>. Please do not upload slices from different participants or the complete
+        dataset tensor.</p>
         <p class="field-label">Select input format</p>
         """
     )
 
-    tab_image, tab_tensor = st.tabs(["Upload one JPG/JPEG image", "Upload one preprocessed .pt tensor"])
+    tab_image, tab_tensor = st.tabs(["Upload 1 to 10 JPG/PNG images", "Upload one preprocessed .pt tensor"])
 
     with tab_image:
-        uploaded_image = st.file_uploader(
-            "Select one MRI slice image",
-            type=["jpg", "jpeg"],
-            accept_multiple_files=False,
-            help="Choose a single MRI slice in JPG/JPEG format.",
+        uploaded_images = st.file_uploader(
+            "Select 1 to 10 MRI slice images",
+            type=["jpg", "jpeg", "png"],
+            accept_multiple_files=True,
+            help="Choose between 1 and 10 slices from the same participant.",
         )
-        st.caption(
-            "Use one unedited slice with a black background, no borders, labels or text, "
-            "in the same orientation as the training images."
+        html(
+            """
+            <div class="scenario"><b>How the CNN was trained.</b> The model learned from 10 MRI slices per participant,
+            taken at fixed positions through the brain, with every slice labelled by its participant's category
+            (CDR = 0 or CDR ≥ 0.5). Its most dependable result is the average over all 10 slices of one participant.
+            You can upload 1 to 9 slices and the prediction will still run, but it is then based on fewer slices than
+            the model was trained with, so it is less reliable, and a single slice is the least reliable. Use unedited
+            slices from one participant, with a black background and no borders, labels or text, in the same
+            orientation as the training images.</div>
+            """
         )
-        if uploaded_image is not None:
-            st.caption(f"Selected file: {uploaded_image.name}")
-            st.image(Image.open(uploaded_image), caption="Uploaded slice", width=240)
-            uploaded_image.seek(0)
+        if uploaded_images:
+            count = len(uploaded_images)
+            if count > MAX_SLICES:
+                st.caption(f"{count} files selected. Please keep at most {MAX_SLICES}.")
+            else:
+                st.caption(f"{count} of {MAX_SLICES} slices selected.")
+                with keyed_container("preview_grid"):
+                    preview_cols = st.columns(5)
+                    for i, file in enumerate(uploaded_images):
+                        with preview_cols[i % 5]:
+                            file.seek(0)
+                            call_stretch(st.image, Image.open(file), caption=f"Slice {i + 1}")
+                            file.seek(0)
         run_image = call_stretch(st.button, "Run prediction", key="run_image")
 
     with tab_tensor:
@@ -1114,10 +1152,12 @@ with main_col, keyed_container("predict_box", border_fallback=True):
         try:
             slice_tensor = None
             if run_image:
-                if uploaded_image is None:
-                    st.error("Please upload a JPG/JPEG image before running prediction.")
+                if not uploaded_images:
+                    st.error("Please upload at least 1 image (JPG, JPEG or PNG) before running prediction.")
+                elif len(uploaded_images) > MAX_SLICES:
+                    st.error(f"Please upload at most {MAX_SLICES} images (one participant has 10 slices).")
                 else:
-                    slice_tensor = load_image_upload(uploaded_image)
+                    slice_tensor = load_image_uploads(uploaded_images)
                     image_note = background_warning(slice_tensor)
             else:
                 if uploaded_pt is None:
@@ -1157,10 +1197,15 @@ with main_col, keyed_container("predict_box", border_fallback=True):
             title = "Cognitive impairment likely"
             sub = "The model places this scan in the CDR ≥ 0.5 category."
 
-        if n_slices == 1:
-            basis = "Based on 1 MRI slice. A single slice is less reliable than the full set of 10."
+        if n_slices >= MAX_SLICES:
+            basis = f"Based on all {n_slices} MRI slices, the scenario the CNN was trained on; the estimate is averaged across them."
+        elif n_slices == 1:
+            basis = "Based on 1 of the 10 slices the CNN was trained with. A single slice is the least reliable case."
         else:
-            basis = f"Based on {n_slices} MRI slices; the model averages its estimate across all of them."
+            basis = (
+                f"Based on {n_slices} of the 10 slices the CNN was trained with; the estimate is averaged across "
+                "them. With fewer than 10 slices the result is less reliable."
+            )
 
         html('<h3 class="group-title">Prediction result</h3>')
         html(
