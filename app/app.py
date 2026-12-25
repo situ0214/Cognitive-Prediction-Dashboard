@@ -1056,7 +1056,7 @@ html(
         <a class="hero-github" href="{GITHUB_URL}" target="_blank" rel="noopener noreferrer" title="Project repository on GitHub" aria-label="Project repository on GitHub"></a>
         {hero_image_html()}
         <h1 class="hero-title">Brain MRI-Based Cognitive Decline Prediction System</h1>
-        <p class="hero-sub">A CNN-based academic project exploring cognitive impairment classification and cross-dataset generalization.</p>
+        <p class="hero-sub">A CNN-based framework exploring cognitive impairment classification and cross-dataset generalization.</p>
     </div>
     </div>
     """
@@ -1329,7 +1329,7 @@ html(
     <div class="site-footer">
         <p class="disclaimer">This application is intended for academic demonstration only and is not a
         substitute for professional medical assessment or clinical diagnosis.</p>
-        <p class="copyright">© {datetime.now().year} {OWNER_NAME}. All rights reserved.</p>
+        <p class="copyright">© {datetime.now().year} {OWNER_NAME}.</p>
     </div>
     """
 )
