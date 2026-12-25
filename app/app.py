@@ -328,7 +328,7 @@ a:hover, [data-testid="stMarkdownContainer"] a:hover { color: var(--accent) !imp
     background: var(--hover); color: var(--ink);
 }
 .field-label { margin: .6rem 0 .35rem; font-size: .72rem; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
-.scenario { margin: .25rem 0 .9rem; padding: .7rem .9rem; border-left: 2px solid var(--accent); background: linear-gradient(90deg, var(--hover), transparent 90%); font-size: .9rem; line-height: 1.65; color: var(--text); text-align: justify; hyphens: auto; }
+.scenario { margin: .25rem 0 .9rem; padding: .45rem .8rem; border-left: 2px solid var(--accent); background: linear-gradient(90deg, var(--hover), transparent 90%); font-size: .86rem; line-height: 1.5; color: var(--text); }
 .scenario b { font-weight: 600; color: var(--ink); }
 .caption { margin: .6rem 0 0; max-width: 52rem; font-size: .92rem; line-height: 1.6; color: var(--muted); }
 
@@ -1113,13 +1113,8 @@ with main_col, keyed_container("predict_box", border_fallback=True):
         )
         html(
             """
-            <div class="scenario"><b>How the CNN was trained.</b> The model learned from 10 MRI slices per participant,
-            taken at fixed positions through the brain, with every slice labelled by its participant's category
-            (CDR = 0 or CDR ≥ 0.5). Its most dependable result is the average over all 10 slices of one participant.
-            You can upload 1 to 9 slices and the prediction will still run, but it is then based on fewer slices than
-            the model was trained with, so it is less reliable, and a single slice is the least reliable. Use unedited
-            slices from one participant, with a black background and no borders, labels or text, in the same
-            orientation as the training images.</div>
+            <div class="scenario">For a single image or fewer slices, the prediction may be less reliable, as the CNN
+            was trained on 10 slices per participant.</div>
             """
         )
         if uploaded_images:
